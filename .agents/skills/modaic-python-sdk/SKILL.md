@@ -249,12 +249,11 @@ Use `client.fine_tunes.create` with `training_file` and
 and `answer` on each inline question; rows do not contain partition labels.
 Pass `validation_file` and `eval_only_dataset` to use separate uploaded files.
 When either is omitted, the API selects that partition deterministically from
-the training file. Rows may also contain up to ten named PNG/JPEG/WebP assets as raw
-base64 or public HTTPS URLs. Asset IDs are placeholders inside state,
-instructions, and criteria strings; URL contents are snapshotted when training
-starts. The `mo-1.3.1` training base is text-only and returns
-`fine_tune_modality_unsupported` for referenced images instead of discarding
-them. This works for head-only and LoRA. Training controls are passed in the `controls` mapping. LoRA
+the training file. For Mo 2.0 image training, use LoRA. Supply named PNG/JPEG/WebP assets
+with raw base64 in `data_base64` and reference their IDs in the input.
+This applies to training, validation, and evaluation files. Referenced
+image URLs are rejected with `fine_tune_image_url_unsupported`.
+Training controls are passed in the `controls` mapping. LoRA
 also accepts `lora_r` (maximum 64), `lora_alpha` (maximum 128), and
 `lora_dropout`; trainable modules are not configurable. Use `list`, `get`,
 `logs`, `cancel`, and `wait` for jobs. Successful training publishes a normal
@@ -543,3 +542,25 @@ The async client exposes the same methods with `await`. `get_deletion` reads
 progress. Optional wait arguments are `poll_interval` and `timeout` in seconds.
 
 Fine-tuning supports pause/resume and saved optimizer checkpoints. Use `client.fine_tunes.pause(job_id)`, `resume(job_id)`, `list_checkpoints(job_id)`, and `delete_checkpoint(job_id, checkpoint_id)`. Pause saves a fresh checkpoint before releasing compute. Deleting a paused resume checkpoint prevents resuming. Active jobs must be paused or finished before individual checkpoint deletion.
+
+## Continue training from a completed fine-tune
+
+To train on new data after a successful Mo 2.0 LoRA run, select its published
+revision in `model` (for example, `acme/support-priority@v1`) and select LoRA.
+The new job loads the saved adapter and classification head, uses the saved
+question instructions, and starts a fresh optimizer at step zero.
+
+```python
+job = client.fine_tunes.create(
+    model="acme/support-priority@v1",
+    training_file="expanded-labels",
+    training_type="lora",
+)
+```
+
+To continue optimizer progress, pass `from_checkpoint` with a completed job UUID
+or model path, optionally followed by `:step`. Omitting the step selects
+the latest retained checkpoint. Use the same workspace, base model, training
+mode, datasets (including validation and evaluation), and compatible optimizer
+settings. Increase total epochs to train further. An explicit `model@revision`
+and `from_checkpoint` cannot be combined.

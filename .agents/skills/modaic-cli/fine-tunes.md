@@ -22,7 +22,7 @@ modaic fine-tunes create --model acme/support-priority \
 | `--training-type` | `head_only` (default) or `lora`. |
 | `--destination` | Destination model path. |
 | `--branch` | Destination branch. API default: `main`. |
-| `--source-commit-sha` | Starting model revision. |
+| `--source-commit-sha` | Expected current head of the destination branch. Select the input revision with `--model`. |
 | `--validation-file` | Optional uploaded validation dataset. |
 | `--eval-only-dataset` | Optional uploaded held-out `eval-only-dataset`. |
 | `--suffix` | Optional run label. |
@@ -58,6 +58,24 @@ modaic fine-tunes create --model acme/support-priority \
 | `-h, --help` | Show usage and options. |
 
 `--wait` returns failed/cancelled jobs too; check `status` and `error`. A timeout does not cancel training.
+
+## Continue training from a completed fine-tune
+
+To train on new data after a successful Mo 2.0 LoRA run, select its published
+revision in `model` (for example, `acme/support-priority@v1`) and select LoRA.
+The new job loads the saved adapter and classification head, uses the saved
+question instructions, and starts a fresh optimizer at step zero.
+
+```sh
+modaic fine-tunes create --model acme/support-priority@v1 --training-file expanded-labels --training-type lora
+```
+
+To continue optimizer progress, pass `--from-checkpoint` with a completed job UUID
+or model path, optionally followed by `:step`. Omitting the step selects
+the latest retained checkpoint. Use the same workspace, base model, training
+mode, datasets (including validation and evaluation), and compatible optimizer
+settings. Increase total epochs to train further. An explicit `model@revision`
+and `--from-checkpoint` cannot be combined.
 
 ## list
 
@@ -153,14 +171,13 @@ file is omitted, Modaic selects that partition deterministically from the
 training file. Optional groupId keeps related inputs together; duplicates
 cannot cross files. Optional IDs must be unique within a file.
 
-Rows may include an `assets` object with up to ten named images. An image is
-either `{type:"image", format:"png"|"jpg"|"jpeg"|"webp", data_base64:"..."}`
-using raw base64, or `{type:"image", url:"https://...", format?:...}`. Asset
-IDs act as placeholders inside strings in state, resolved instructions, and
-resolved criteria. Images must be single-frame, at most 10 MiB, 16,384 pixels
-per side, and 64 megapixels. URL contents are snapshotted when training starts.
-The current `mo-1.3.1` fine-tuning base is text-only and returns
-`fine_tune_modality_unsupported` when a visible input references an image.
+For Mo 2.0 image training, select LoRA. Each row may include an `assets`
+object with up to ten named images. Supply each image as
+`{type:"image", format:"png"|"jpg"|"jpeg"|"webp", data_base64:"..."}`
+using raw base64. Reference asset IDs in state, instructions, or criteria.
+Training, validation, and evaluation files reject referenced image URLs.
+Images must be single-frame, at most 10 MiB, 16,384 pixels per side,
+and 64 megapixels. Mo 1.3.1 supports only text inputs.
 
 No blank lines. Limits: 8 GiB per file and 1,000,000 rows. Upload with
 `datasets upload WORKSPACE PATH --kind dataset` or let `--training-path` upload first. An

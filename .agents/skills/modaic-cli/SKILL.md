@@ -30,7 +30,7 @@ Mo Lite is coming soon. Its aliases return HTTP `400` with code
 | modaic examples | Ingest, list, inspect, label, and view predictions for model examples. | [examples.md](examples.md) |
 | modaic instruct-opts | Start, list, inspect, read logs, and cancel instruction optimization jobs. | [instruction-optimizations.md](instruction-optimizations.md) |
 | modaic datasets | Upload, list, inspect, and download datasets and artifacts. | [datasets.md](datasets.md) |
-| modaic fine-tunes | Train existing models, monitor results, read logs, and cancel jobs. | [fine-tunes.md](fine-tunes.md) |
+| modaic fine-tunes | Train from published weights on new data, continue an optimizer checkpoint, or monitor jobs. | [fine-tunes.md](fine-tunes.md) |
 
 ## Shared behavior
 
