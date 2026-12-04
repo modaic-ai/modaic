@@ -9,7 +9,9 @@ Modaic never trains on user inputs or question prompts. This applies whether ZDR
 
 Modaic hosts its own models in the United States. Modal is its sole inference compute subprocessor and has a ZDR agreement for covered inference. Modaic does not send inference inputs or question prompts to third-party model APIs or share them for third parties’ own use. Affected workspace owners receive subprocessor change notices by email. Under the DPA, notice is sent seven days before a new provider handles customer personal data.
 
-Default to `mo-latest` for inference. Use `mo-2.0` when pinning a version. For fine-tuning, `mo-1.3.1` supports head-only and LoRA; `mo-2.0` requires LoRA with rank 16, alpha 32, and dropout 0, and supports Noul, Choice, and Score inputs up to 32,768 tokens. Do not select a different base model unless the user explicitly requests it.
+Use `mo-2.1` to select Mo 2.1 explicitly. The `mo-latest` inference alias currently resolves to `mo-2.0`. Use a base model ID for [Model APIs](https://docs.modaic.dev/docs/model-apis/overview) and a workspace/model path for [serverless inference](https://docs.modaic.dev/docs/inference/overview).
+
+Choose a fine-tuning base from the [managed training catalog](https://docs.modaic.dev/docs/models/supported-models). Both `head_only` and `lora` support Noul, Choice, and Score. Mo 2.1 also trains on Text, Number, Datetime, and Box, including mixed classification and extraction examples up to 32,768 tokens. D3 Ultra adds Box and Track, and the Perplexity Decider v1.3 models add Locate. Span is an inference output, not a fine-tuning label.
 
 Install with Python 3.11+ using `uv add modaic` or `python -m pip install modaic`.
 Read [quickstart.py](quickstart.py) for an executable typed-questions example.
@@ -17,8 +19,6 @@ Prefer primitive annotations (`Choice[Literal[...]]`, `Noul`, `Number`, `Text`,
 `Score`, `Span`, `Datetime`, `Date`, `Time`, `Box`) for named answer objects.
 Native annotations below remain supported for value extraction.
 
-Mo Lite is coming soon. Its aliases return HTTP `400` with code
-`model_not_supported`; use `mo-latest` or `mo-2.0` for inference.
 
 ## Configuration
 
@@ -30,7 +30,6 @@ questions: use a Modaic key and endpoint, create a saved model, and set
 `model` to its `workspace/slug`. Core answers/usage stay compatible.
 For URL-joining details when retaining a Typesafe client, see `modaic-api`.
 Use `predictions.create` for inference.
-Use `mo-latest` by default. Use `mo-2.0` to pin the current version.
 
 ## Interactive CLI authentication
 
@@ -244,8 +243,7 @@ the file-scoped grant, and confirms its receipt. Then call `complete` and poll
 unique across all kinds, so get/download do not take a kind.
 
 Use `client.fine_tunes.create` with `training_file` and
-`training_type="head_only" | "lora"`. Base model `mo-1.3.1` also requires
-`destination`. The JSONL dataset supplies `instructions`, `type`, `criteria`,
+`training_type="head_only" | "lora"`. When starting from a base model, supply `destination`. The JSONL dataset supplies `instructions`, `type`, `criteria`,
 and `answer` on each inline question; rows do not contain partition labels.
 Pass `validation_file` and `eval_only_dataset` to use separate uploaded files.
 When either is omitted, the API selects that partition deterministically from
@@ -485,9 +483,9 @@ factory. Older raw-dictionary annotations using `dict[str, Question]` should use
 `dict[str, QuestionLike]`; runtime dictionary requests remain supported.
 Explicit response models may return a generated subclass: `isinstance(result,
 Review)` remains true, but exact `type(result) is Review` is not guaranteed.
-## Mo 2.0 extraction and boxes
+## Mo extraction and boxes
 
-Select `mo-2.0` explicitly. `Span` extracts an exact
+Select `mo-2.1` for new Mo extraction requests. `Span` extracts an exact
 substring from a string state; `Box` (`type: "box"`) localizes an image region.
 Both require nonempty string instructions and reject criteria.
 Span answers expose `.span.text`, `.span.start`, `.span.end`, and `.confidence`; offsets count

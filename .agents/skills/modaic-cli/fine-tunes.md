@@ -3,9 +3,7 @@
 ## create
 
 Fine-tune a base model into a saved destination, or continue training an existing custom model.
-For `mo-2.0`, select `lora` with rank 16, alpha 32, and dropout 0.
-It supports Noul, Choice, and Score inputs up to 32,768 tokens.
-`mo-1.3.1` supports both head-only and LoRA training.
+Choose a fine-tuning base from the [managed training catalog](https://docs.modaic.dev/docs/models/supported-models). Both `head_only` and `lora` support Noul, Choice, and Score. Mo 2.1 also trains on Text, Number, Datetime, and Box, including mixed classification and extraction examples up to 32,768 tokens. D3 Ultra adds Box and Track, and the Perplexity Decider v1.3 models add Locate. Span is an inference output, not a fine-tuning label.
 
 ```bash
 modaic fine-tunes create --model acme/support-priority \
@@ -14,12 +12,12 @@ modaic fine-tunes create --model acme/support-priority \
 
 | Flag / argument | What it does |
 | --- | --- |
-| `--model` | Base model (`mo-1.3.1` or `mo-2.0`) or an existing custom model path; a base model requires `--destination`. |
+| `--model` | Supported training base or an existing custom model path; a base model requires `--destination`. |
 | `--training-file` | Uploaded dataset name. Use exactly one of this or `--training-path`. |
 | `--training-path` | Local dataset to upload before training. |
 | `--training-name` | Name for the dataset uploaded with `--training-path`. |
 | `--workspace` | Workspace for uploading the local dataset. |
-| `--training-type` | `head_only` (default) or `lora`. |
+| `--training-type` | `head_only` or `lora`. Defaults to LoRA for a published LoRA revision and head-only otherwise. |
 | `--destination` | Destination model path. |
 | `--branch` | Destination branch. API default: `main`. |
 | `--source-commit-sha` | Expected current head of the destination branch. Select the input revision with `--model`. |
@@ -177,7 +175,7 @@ object with up to ten named images. Supply each image as
 using raw base64. Reference asset IDs in state, instructions, or criteria.
 Training, validation, and evaluation files reject referenced image URLs.
 Images must be single-frame, at most 10 MiB, 16,384 pixels per side,
-and 64 megapixels. Mo 1.3.1 supports only text inputs.
+and 64 megapixels.
 
 No blank lines. Limits: 8 GiB per file and 1,000,000 rows. Upload with
 `datasets upload WORKSPACE PATH --kind dataset` or let `--training-path` upload first. An
@@ -185,10 +183,7 @@ artifact is not a training dataset.
 
 ## Run and result handling
 
-The CLI create command targets an existing model: it has no questions/schema
-flag for creating a new model directly from a base model. First create the
-model using [models.md](models.md#create), then train its workspace/model path.
-Vision weights remain frozen.
+Pass a base model ID with `--destination workspace/model` to create a new model, or pass an existing workspace/model to publish a revision there.
 
 For evaluations, use positive `--n-evals`; `--validation-file` is optional. Early
 stopping also needs enough evaluations: patience + warmup evaluations + 1.
