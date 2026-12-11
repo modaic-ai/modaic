@@ -29,7 +29,7 @@ async def test_number_contract_and_filtered_views(
         }
     )
     payload = {
-        "model": "mo-2.0",
+        "model": "mo-2.1",
         "usage": {"input_tokens": 10, "output_tokens": 2},
         "answers": {
             "amount": {
@@ -52,7 +52,7 @@ async def test_number_contract_and_filtered_views(
         resource.create,
         state="A parcel costs 12.4",
         questions=questions,
-        **({} if bound else {"model": "mo-2.0"}),
+        **({} if bound else {"model": "mo-2.1"}),
     )
     amount = result.numbers["amount"]
     assert isinstance(amount, Number)
@@ -81,7 +81,7 @@ async def test_number_contract_and_filtered_views(
         state="A parcel costs 12.4",
         questions=questions,
         experimental_sampling=True,
-        **({} if bound else {"model": "mo-2.0"}),
+        **({} if bound else {"model": "mo-2.1"}),
     )
     assert sampled.numbers["amount"].probabilities == {"12.4": 0.75, "12.5": 0.25}
     assert sampled.datetimes["day"].probabilities == {

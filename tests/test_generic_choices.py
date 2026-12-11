@@ -30,7 +30,7 @@ def choice_answer(value: str) -> dict[str, Any]:
 
 
 def body(answers: dict[str, Any]) -> dict[str, Any]:
-    return {"model": "mo-2.0", "answers": answers, "usage": {"input_tokens": 1, "output_tokens": 1}}
+    return {"model": "mo-2.1", "answers": answers, "usage": {"input_tokens": 1, "output_tokens": 1}}
 
 
 @pytest.mark.parametrize(
@@ -49,7 +49,7 @@ async def test_generic_choice_questions(api: Harness, criteria: Any) -> None:
         "relevant": {"type": "noul", "noul": 0.8},
     }
     api.handler = lambda _: httpx.Response(200, json=body(answers))
-    result = await call(api.client.decisions.create, model="mo-2.0", state={}, questions=Review)
+    result = await call(api.client.decisions.create, model="mo-2.1", state={}, questions=Review)
     assert type(result.country) is Choice[Literal["fr", "us"]]
     assert isinstance(result.country, ChoiceAnswer)
     assert result.country.choice == "fr"
@@ -61,7 +61,7 @@ async def test_generic_choice_questions(api: Harness, criteria: Any) -> None:
     if criteria is not None:
         assert wire["questions"]["country"]["criteria"] == {"fr": "France", "us": "United States"}
     answers["__modaic_answerable_country"]["noul"] = 0.1
-    result = await call(api.client.decisions.create, model="mo-2.0", state={}, questions=Review)
+    result = await call(api.client.decisions.create, model="mo-2.1", state={}, questions=Review)
     assert result.country is None
 
 
@@ -69,7 +69,7 @@ async def test_generic_choice_dictionary_retains_specialization(api: Harness) ->
     api.handler = lambda _: httpx.Response(200, json=body({"country": choice_answer("fr")}))
     result = await call(
         api.client.decisions.create,
-        model="mo-2.0",
+        model="mo-2.1",
         state={},
         questions={"country": Choice[Literal["fr", "us"]](instructions="Country?")},
     )
@@ -85,7 +85,7 @@ async def test_generic_choice_invalid_criteria(api: Harness, criteria: Any) -> N
         country: Choice[Literal["fr", "us"]] = Question(criteria=criteria)
 
     with pytest.raises(ValidationError):
-        await call(api.client.decisions.create, model="mo-2.0", state={}, questions=Review)
+        await call(api.client.decisions.create, model="mo-2.1", state={}, questions=Review)
     assert not api.requests
 
 
@@ -95,11 +95,11 @@ async def test_generic_choice_rejects_unknown_response_value(api: Harness) -> No
 
     api.handler = lambda _: httpx.Response(200, json=body({"country": choice_answer("de")}))
     with pytest.raises(ModaicConnectionError):
-        await call(api.client.decisions.create, model="mo-2.0", state={}, questions=Review)
+        await call(api.client.decisions.create, model="mo-2.1", state={}, questions=Review)
     with pytest.raises(ModaicConnectionError):
         await call(
             api.client.decisions.create,
-            model="mo-2.0",
+            model="mo-2.1",
             state={},
             questions={"country": Choice[Literal["fr", "us"]]()},
         )
@@ -137,7 +137,7 @@ async def test_datetime_public_subclasses(
             }
         ),
     )
-    result = await call(api.client.decisions.create, model="mo-2.0", state={}, questions=questions)
+    result = await call(api.client.decisions.create, model="mo-2.1", state={}, questions=questions)
     answer = result.when if class_based else result.answers["when"]
     assert type(answer) is primitive and isinstance(answer, Datetime)
     assert answer.datetime == value and answer.name == "when" and answer.instructions == "When?"

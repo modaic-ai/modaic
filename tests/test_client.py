@@ -193,7 +193,7 @@ def sync_client(
     return Modaic(api_key="test-key", http_client=http_client), requests
 
 
-@pytest.mark.parametrize("model", ["mo-fast", "typesafe/jev-latest"])
+@pytest.mark.parametrize("model", ["mo-2.1", "typesafe/jev-latest"])
 def test_create_model_with_questions(model: str) -> None:
     client, requests = sync_client()
     params: dict[str, Any] = {
@@ -220,7 +220,7 @@ def test_create_model_with_questions(model: str) -> None:
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("model", ["mo-fast", "typesafe/jev-latest"])
+@pytest.mark.parametrize("model", ["mo-2.1", "typesafe/jev-latest"])
 async def test_async_create_model_with_questions(model: str) -> None:
     requests: list[httpx.Request] = []
 
@@ -545,7 +545,7 @@ async def test_reasoning_and_images(async_client: bool) -> None:
         return httpx.Response(
             200,
             json={
-                "model": "mo-fast",
+                "model": "mo-2.1",
                 "answers": {"refund": {"type": "noul", "noul": 0.9}},
                 "usage": {"input_tokens": 10, "output_tokens": 1, "reasoning_tokens": 0},
                 "thinking": {"refund": thinking},
@@ -561,13 +561,13 @@ async def test_reasoning_and_images(async_client: bool) -> None:
             ),
         ) as client:
             result = await client.decisions.create(
-                state=state, model="mo-fast", questions=questions, reasoning_effort="low"
+                state=state, model="mo-2.1", questions=questions, reasoning_effort="low"
             )
             model = await client.models.get(workspace="farouk1", model="support-triage")
             await model.decisions.create(state=state, reasoning_effort="xhigh")
             with pytest.raises(ModaicAPIError) as error:
                 await client.decisions.create(
-                    state="bad-image", model="mo-fast", questions=questions
+                    state="bad-image", model="mo-2.1", questions=questions
                 )
     else:
         with Modaic(
@@ -577,12 +577,12 @@ async def test_reasoning_and_images(async_client: bool) -> None:
             ),
         ) as client:
             result = client.decisions.create(
-                state=state, model="mo-fast", questions=questions, reasoning_effort="low"
+                state=state, model="mo-2.1", questions=questions, reasoning_effort="low"
             )
             model = client.models.get(workspace="farouk1", model="support-triage")
             model.decisions.create(state=state, reasoning_effort="xhigh")
             with pytest.raises(ModaicAPIError) as error:
-                client.decisions.create(state="bad-image", model="mo-fast", questions=questions)
+                client.decisions.create(state="bad-image", model="mo-2.1", questions=questions)
 
     assert error.value.status_code == 422
     assert error.value.code == "invalid_image"
@@ -592,7 +592,7 @@ async def test_reasoning_and_images(async_client: bool) -> None:
     assert result.thinking["refund"].cached_tokens is None
     assert json.loads(requests[0].content) == {
         "state": state,
-        "model": "mo-fast",
+        "model": "mo-2.1",
         "questions": questions,
         "reasoning_effort": "low",
     }
@@ -613,9 +613,7 @@ def test_bound_decisions(method: str) -> None:
             | Model[ModelDecisions, ModelExamples, ModelJobs]
         )
         if method == "create":
-            model = client.models.create(
-                workspace="farouk1", slug="support-triage", model="mo-fast"
-            )
+            model = client.models.create(workspace="farouk1", slug="support-triage", model="mo-2.1")
         elif method == "get":
             model = client.models.get(workspace="farouk1", model="support-triage")
         else:
@@ -705,7 +703,7 @@ async def test_async_bound_decisions(method: str) -> None:
         )
         if method == "create":
             model = await client.models.create(
-                workspace="farouk1", slug="support-triage", model="mo-fast"
+                workspace="farouk1", slug="support-triage", model="mo-2.1"
             )
         elif method == "get":
             model = await client.models.get(workspace="farouk1", model="support-triage")
@@ -835,7 +833,7 @@ def test_sync_client_covers_the_documented_api_surface() -> None:
     assert result.answers["refund"].type == "noul"
     assert client.models.list().models[0].repository_id == MODEL_ID
     client.models.create(
-        workspace="farouk1", slug="support-triage", model="mo-fast", default_branch="main"
+        workspace="farouk1", slug="support-triage", model="mo-2.1", default_branch="main"
     )
     client.models.get(workspace="farouk1", model="support-triage")
     client.models.update(

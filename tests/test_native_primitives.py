@@ -32,7 +32,7 @@ FORMATS = {
 
 
 def body(answers: dict[str, Any]) -> dict[str, Any]:
-    return {"model": "mo-2.0", "answers": answers, "usage": {"input_tokens": 1, "output_tokens": 1}}
+    return {"model": "mo-2.1", "answers": answers, "usage": {"input_tokens": 1, "output_tokens": 1}}
 
 
 def datetime_answer(value: str) -> dict[str, Any]:
@@ -45,7 +45,7 @@ async def test_native_datetime_formats(api: Harness, pattern: Any, value: str) -
         value: str = Question(instructions="When?", format=pattern)
 
     api.handler = lambda _: httpx.Response(200, json=body({"value": datetime_answer(value)}))
-    result = await call(api.client.decisions.create, model="mo-2.0", state={}, questions=Output)
+    result = await call(api.client.decisions.create, model="mo-2.1", state={}, questions=Output)
     assert result.value == value
     wire = json.loads(api.requests[-1].content)
     assert wire["questions"]["value"] == {
@@ -81,7 +81,7 @@ async def test_native_python_values_text_and_span(api: Harness) -> None:
     }
     api.handler = lambda _: httpx.Response(200, json=body(answers))
     result = await call(
-        api.client.decisions.create, model="mo-2.0", state="Paris", questions=Output
+        api.client.decisions.create, model="mo-2.1", state="Paris", questions=Output
     )
     assert result.day == date(2024, 2, 29)
     assert result.stamp == datetime(2024, 2, 29, 20, 5, 7)
@@ -96,7 +96,7 @@ async def test_native_python_values_text_and_span(api: Harness) -> None:
     assert result.quote_text == "Paris"
     answers["__modaic_answerable_stamp"]["noul"] = 0.1
     result = await call(
-        api.client.decisions.create, model="mo-2.0", state="Paris", questions=Output
+        api.client.decisions.create, model="mo-2.1", state="Paris", questions=Output
     )
     assert result.stamp is None
 
@@ -124,13 +124,13 @@ async def test_native_format_defaults(
     if nullable:
         answers["__modaic_answerable_value"] = {"type": "noul", "noul": 0.9}
     api.handler = lambda _: httpx.Response(200, json=body(answers))
-    result = await call(api.client.decisions.create, model="mo-2.0", state={}, questions=output)
+    result = await call(api.client.decisions.create, model="mo-2.1", state={}, questions=output)
     assert result.value == expected and type(result.value) is type(expected)
     wire = json.loads(api.requests[-1].content)
     assert wire["questions"]["value"]["criteria"] == {"format": pattern}
     if nullable:
         answers["__modaic_answerable_value"]["noul"] = 0.1
-        result = await call(api.client.decisions.create, model="mo-2.0", state={}, questions=output)
+        result = await call(api.client.decisions.create, model="mo-2.1", state={}, questions=output)
         assert result.value is None
 
 
@@ -149,7 +149,7 @@ async def test_malformed_datetime(api: Harness, pattern: Any, value: str) -> Non
 
     api.handler = lambda _: httpx.Response(200, json=body({"value": datetime_answer(value)}))
     with pytest.raises(ModaicConnectionError):
-        await call(api.client.decisions.create, model="mo-2.0", state={}, questions=Output)
+        await call(api.client.decisions.create, model="mo-2.1", state={}, questions=Output)
 
 
 async def test_dictionary_native_constructors(api: Harness) -> None:
@@ -170,7 +170,7 @@ async def test_dictionary_native_constructors(api: Harness) -> None:
     )
     result = await call(
         api.client.decisions.create,
-        model="mo-2.0",
+        model="mo-2.1",
         state="Paris",
         questions={
             "when": Datetime(instructions="When?", format="YYYY-MM-DD"),
@@ -194,7 +194,7 @@ async def test_explicit_datetime_requires_format(api: Harness) -> None:
         value: str = Question(type="datetime")
 
     with pytest.raises(ValueError, match="requires format"):
-        await call(api.client.decisions.create, model="mo-2.0", state={}, questions=Output)
+        await call(api.client.decisions.create, model="mo-2.1", state={}, questions=Output)
     assert not api.requests
 
 
@@ -204,7 +204,7 @@ async def test_invalid_format_rejected_locally(api: Harness, pattern: Any) -> No
         value: datetime = Question(format=pattern)
 
     with pytest.raises(ValueError, match="requires format"):
-        await call(api.client.decisions.create, model="mo-2.0", state={}, questions=Output)
+        await call(api.client.decisions.create, model="mo-2.1", state={}, questions=Output)
     assert not api.requests
 
 
@@ -222,7 +222,7 @@ async def test_native_default_formats_can_be_overridden(api: Harness) -> None:
             }
         ),
     )
-    result = await call(api.client.decisions.create, model="mo-2.0", state={}, questions=Output)
+    result = await call(api.client.decisions.create, model="mo-2.1", state={}, questions=Output)
     assert result.stamp.second == result.clock.second == 7
     wire = json.loads(api.requests[-1].content)
     assert wire["questions"]["stamp"]["criteria"]["format"] == "YYYY-MM-DDTHH:MM:SS"
@@ -243,7 +243,7 @@ async def test_native_formats_can_reduce_granularity(api: Harness) -> None:
             }
         ),
     )
-    result = await call(api.client.decisions.create, model="mo-2.0", state={}, questions=Output)
+    result = await call(api.client.decisions.create, model="mo-2.1", state={}, questions=Output)
     assert result.stamp == datetime(2024, 2, 29, 20)
     assert result.clock == time(20)
     wire = json.loads(api.requests[-1].content)

@@ -16,7 +16,7 @@ class Review(Questions):
 
 def body() -> dict[str, Any]:
     return {
-        "model": "mo-2.0",
+        "model": "mo-2.1",
         "answers": {
             "relevant": {"type": "noul", "noul": 0.9},
             "country": {
@@ -44,13 +44,13 @@ async def test_questions_retains_envelope_and_adds_aliases(api: Harness, bound: 
     payload = body()
     api.handler = lambda _: httpx.Response(200, json=payload, headers={"x-request-id": "request"})
     result = await call(
-        resource.create, state={}, questions=Review, **({} if bound else {"model": "mo-2.0"})
+        resource.create, state={}, questions=Review, **({} if bound else {"model": "mo-2.1"})
     )
     assert isinstance(result, Review) and isinstance(result, DecisionResponse)
     assert result.relevant is result.answers["relevant"] is result.nouls["relevant"]
     assert result.country is result.answers["country"] is result.choices["country"]
     assert result.relevant.noul == 0.9
-    assert result.model == "mo-2.0" and result.usage.input_tokens == 10
+    assert result.model == "mo-2.1" and result.usage.input_tokens == 10
     assert result.captured and result.example_id == "example" and result.prediction_id == "decision"
     assert result.revision == "sha" and result.checkpoint == 3 and result.request_id == "request"
     assert result.thinking == {} and result.future_metadata == "preserved"
@@ -67,7 +67,7 @@ async def test_questions_retains_envelope_and_adds_aliases(api: Harness, bound: 
     assert result.model_dump()["answers"]["relevant"]["noul"] == 0.8
     payload["answers"]["__modaic_answerable_country"]["noul"] = 0.1
     rejected = await call(
-        resource.create, state={}, questions=Review, **({} if bound else {"model": "mo-2.0"})
+        resource.create, state={}, questions=Review, **({} if bound else {"model": "mo-2.1"})
     )
     assert rejected.country is None and rejected.answers["country"] is None
     assert "__modaic_answerable_country" not in rejected.answers
@@ -80,7 +80,7 @@ async def test_response_model_and_questions_have_same_access_paths(api: Harness)
     api.handler = lambda _: httpx.Response(
         200,
         json={
-            "model": "mo-2.0",
+            "model": "mo-2.1",
             "answers": {"relevant": {"type": "noul", "noul": 0.9}},
             "usage": {"input_tokens": 1, "output_tokens": 1},
         },
@@ -90,11 +90,11 @@ async def test_response_model_and_questions_have_same_access_paths(api: Harness)
         relevant: Noul = Question(instructions="Relevant?")
 
     questions_result = await call(
-        api.client.decisions.create, model="mo-2.0", state={}, questions=TypedQuestions
+        api.client.decisions.create, model="mo-2.1", state={}, questions=TypedQuestions
     )
     explicit = await call(
         api.client.decisions.create,
-        model="mo-2.0",
+        model="mo-2.1",
         state={},
         questions={"relevant": Noul(instructions="Relevant?")},
         response_model=TypedResponse,
@@ -102,7 +102,7 @@ async def test_response_model_and_questions_have_same_access_paths(api: Harness)
     for result in (questions_result, explicit):
         assert result.relevant is result.answers["relevant"]
         assert result.relevant.noul == 0.9
-        assert result.model == "mo-2.0" and result.usage.input_tokens == 1
+        assert result.model == "mo-2.1" and result.usage.input_tokens == 1
 
 
 async def test_native_questions_annotations_keep_values_and_envelope(api: Harness) -> None:
@@ -112,12 +112,12 @@ async def test_native_questions_annotations_keep_values_and_envelope(api: Harnes
     api.handler = lambda _: httpx.Response(
         200,
         json={
-            "model": "mo-2.0",
+            "model": "mo-2.1",
             "answers": {"relevant": {"type": "noul", "noul": 0.9}},
             "usage": {"input_tokens": 1, "output_tokens": 1},
         },
     )
-    result = await call(api.client.decisions.create, model="mo-2.0", state={}, questions=Legacy)
+    result = await call(api.client.decisions.create, model="mo-2.1", state={}, questions=Legacy)
     assert result.relevant is True
     assert isinstance(result.answers["relevant"], Noul)
     assert result.answers["relevant"].noul == 0.9
@@ -129,5 +129,5 @@ async def test_questions_rejects_reserved_question_names(api: Harness) -> None:
         model: str = Question(instructions="Question named model")
 
     with pytest.raises(ValueError, match="conflicts with response metadata"):
-        await call(api.client.decisions.create, model="mo-2.0", state={}, questions=Invalid)
+        await call(api.client.decisions.create, model="mo-2.1", state={}, questions=Invalid)
     assert not api.requests

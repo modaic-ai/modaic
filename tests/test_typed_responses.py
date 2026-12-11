@@ -103,7 +103,7 @@ async def test_question_objects_in_model_writes(api: Harness) -> None:
         api.client.models.create,
         workspace="acme",
         slug="support",
-        model="mo-fast",
+        model="mo-2.1",
         questions=QUESTIONS,
     )
     assert json.loads(api.requests[-1].content)["questions"] == WIRE

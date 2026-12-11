@@ -152,10 +152,8 @@ async def test_multiple_model_handles_stay_isolated(api: Harness) -> None:
         return response_for(httpx.Request(request.method, request.url.copy_with(path=path)))
 
     api.handler = handler
-    first = await call(api.client.models.create, workspace="team-a", slug="first", model="mo-fast")
-    second = await call(
-        api.client.models.create, workspace="team-b", slug="second", model="mo-fast"
-    )
+    first = await call(api.client.models.create, workspace="team-a", slug="first", model="mo-2.1")
+    second = await call(api.client.models.create, workspace="team-b", slug="second", model="mo-2.1")
     api.requests.clear()
     for model in [second, first, second]:
         await call(model.decisions.create, state={})
