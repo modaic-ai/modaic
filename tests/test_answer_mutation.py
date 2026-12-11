@@ -10,7 +10,7 @@ from modaic import Box, Choice, ChoiceAnswer, DecisionResponse, Noul, Question, 
 
 
 def wire_response(answers: dict[str, Any]) -> dict[str, Any]:
-    return {"model": "mo-2.0", "answers": answers, "usage": {"input_tokens": 1, "output_tokens": 1}}
+    return {"model": "mo-2.1", "answers": answers, "usage": {"input_tokens": 1, "output_tokens": 1}}
 
 
 async def test_mutated_choice_serializes_current_values(api: Harness) -> None:
@@ -28,7 +28,7 @@ async def test_mutated_choice_serializes_current_values(api: Harness) -> None:
     question = Choice(instructions="Country?", criteria={"fr": "France", "us": "United States"})
     result = await call(
         api.client.decisions.create,
-        model="mo-2.0",
+        model="mo-2.1",
         state={},
         questions={"country": question},
         response_model=Review,
@@ -82,7 +82,7 @@ async def test_noul_truthiness(
     )
     result = await call(
         api.client.decisions.create,
-        model="mo-2.0",
+        model="mo-2.1",
         state={},
         questions=Review if class_based else {"relevant": Noul(instructions="Relevant?")},
     )

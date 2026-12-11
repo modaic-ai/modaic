@@ -9,7 +9,7 @@ System One models for your task. Run predictions, manage custom models and
 datasets, and start instruction optimization or fine-tuning jobs.
 
 Mo Lite is coming soon. Its aliases return HTTP `400` with code
-`model_not_supported`; use `mo-latest` or `mo-2.0` for inference.
+`model_not_supported`; use `mo-2.1` (or `mo-latest`, which resolves to `mo-2.1`) for inference.
 
 ## Install
 
@@ -52,7 +52,7 @@ with Modaic() as modaic:
         state={
             "ticket": "I was charged twice for order 4832. Please refund one charge."
         },
-        model="mo-latest",
+        model="mo-2.1",
         questions={
             "needs_refund": {
                 "type": "noul",
@@ -103,7 +103,7 @@ class BillingResponse(PredictionResponse):
 
 with Modaic() as modaic:
     result = modaic.predictions.create(
-        model="mo-latest",
+        model="mo-2.1",
         state="I was charged twice.",
         questions={"billing": Noul(instructions="Is this about billing?")},
         response_model=BillingResponse,
@@ -194,7 +194,7 @@ partitions are selected deterministically from the training file.
 
 ```python
 job = modaic.fine_tunes.create(
-    model="mo-1.3.1",
+    model="mo-2.1",
     destination="acme/support-priority",
     training_file="support-hard-labels",
     training_type="lora",
@@ -206,7 +206,7 @@ finished = modaic.fine_tunes.wait(job.id)
 
 Once `finished.status == "done"`, call `acme/support-priority` normally. Pin an
 immutable published checkpoint with `acme/support-priority@<full-commit-sha>`.
-Fine-tuning supports `mo-1.3.1` (head-only or LoRA) and `mo-2.0` (LoRA only). For `mo-2.0`, use rank 16, alpha 32, and dropout 0 with Noul, Choice, or Score inputs up to 32,768 tokens.
+Fine-tuning supports `mo-2.1` for both `head_only` and `lora`, including Noul, Choice, Score, Text, Number, Datetime, and Box inputs (and mixed classification and extraction examples) up to 32,768 tokens.
 
 ## Async
 
@@ -309,7 +309,7 @@ with Modaic() as modaic:
     if upload.status != "completed" or upload.result is None:
         raise RuntimeError(upload.error)
     job = modaic.instruction_optimizations.create(
-        model="mo-latest",
+        model="mo-2.1",
         destination="acme/support-priority",
         training_file=upload.result.name,
         idempotency_key="support-optimize-v1",
@@ -391,7 +391,7 @@ class Review(Questions):
 
 with Modaic() as client:
     result = client.predictions.create(
-        model="mo-latest", state={"address": "Paris, France"}, questions=Review,
+        model="mo-2.1", state={"address": "Paris, France"}, questions=Review,
     )
     print(result.country)  # "fr", "us", or None; result is typed as Review.
 ```
@@ -486,7 +486,7 @@ are not accepted as `questions`.
 
 ```python
 result = client.predictions.create(
-    model="mo-2.0", state="The event is in Paris.",
+    model="mo-2.1", state="The event is in Paris.",
     questions={"evidence": Span(instructions="Find the city name")},
 )
 span = result.answers["evidence"]
@@ -583,9 +583,9 @@ keys; JSON serialization converts them to strings as required by JSON.
 Box confidence may be `None`. Custom response-model `before` validators receive
 raw answer dictionaries; unification occurs after response validation. Custom
 Answer subclasses and their validation results are preserved.
-## Mo 2.0 extraction and boxes
+## Mo 2.1 extraction and boxes
 
-Select `mo-2.0` explicitly. `Span` extracts an exact
+Select `mo-2.1` explicitly. `Span` extracts an exact
 substring from a string state; `Box` (`type: "box"`) localizes an image region.
 Both require nonempty string instructions and reject criteria.
 Span answers expose `.span.text`, `.span.start`, `.span.end`, and `.confidence`; offsets count
@@ -594,7 +594,7 @@ UTF-16 code units and end is exclusive. Box answers contain
 Pass inline `assets` to predictions.create, mapping an asset ID to
 `{type: "image", format: "png", data_base64: "..."}`. Reference IDs in
 state, instructions or supported criteria; no separate upload is required.
-`mo-latest` selects `mo-2.0`.
+`mo-latest` resolves to `mo-2.1`.
 Run a JSON inference request (including inline assets) with
 `modaic --json predictions create --request request.json`.
 

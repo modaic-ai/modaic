@@ -60,7 +60,7 @@ class Native(Questions):
 
 
 def native_types(client: Modaic) -> None:
-    result = client.decisions.create(model="mo-2.0", state={}, questions=Native)
+    result = client.decisions.create(model="mo-2.1", state={}, questions=Native)
     assert_type(result.day, date)
     assert_type(result.stamp, datetime | None)
     assert_type(result.clock, time)
@@ -71,7 +71,7 @@ def native_types(client: Modaic) -> None:
 
 def unified_types(client: Modaic) -> None:
     result = client.decisions.create(
-        model="mo-2.0", state="Paris", questions={"evidence": Span(instructions="Find")}
+        model="mo-2.1", state="Paris", questions={"evidence": Span(instructions="Find")}
     )
     span = result.answers["evidence"]
     assert isinstance(span, Span)
@@ -79,7 +79,7 @@ def unified_types(client: Modaic) -> None:
     assert_type(span.spans[0].confidence, float)
     assert_type(span.span.start, int)
     nullable = client.decisions.create(
-        model="mo-2.0", state="Paris", questions={"evidence": Span(instructions="Find").nullable()}
+        model="mo-2.1", state="Paris", questions={"evidence": Span(instructions="Find").nullable()}
     )
     assert_type(nullable, DecisionResponse)
 
@@ -93,7 +93,7 @@ class PrimitiveReview(Questions):
 
 
 def primitive_forwarding(client: Modaic) -> None:
-    result = client.decisions.create(model="mo-2.0", state={}, questions=PrimitiveReview)
+    result = client.decisions.create(model="mo-2.1", state={}, questions=PrimitiveReview)
     assert_type(result, PrimitiveReview)
     assert_type(result.country, Choice[Literal["fr", "us"]] | None)
     if result.country is not None:
@@ -112,14 +112,14 @@ class ImageReview(Questions):
 
 
 def box_types(client: Modaic) -> None:
-    result = client.decisions.create(model="mo-2.0", state={}, questions=ImageReview)
+    result = client.decisions.create(model="mo-2.1", state={}, questions=ImageReview)
     assert_type(result.region, Box)
     assert_type(result.region.box.top, float)
     assert_type(result.region.confidence, float | None)
 
 
 def questions_envelope_types(client: Modaic) -> None:
-    result = client.decisions.create(model="mo-2.0", state={}, questions=PrimitiveReview)
+    result = client.decisions.create(model="mo-2.1", state={}, questions=PrimitiveReview)
     assert_type(result.model, str)
     assert_type(result.usage, TokenUsage)
     assert_type(result.answers["relevant"], Answer | None)
@@ -139,8 +139,8 @@ class NumericReview(Questions):
 def number_contract_types(client: Modaic) -> None:
     criteria: NumberCriteria = {"min": "0", "max": "100"}
     question: NumberQuestion = {"type": "number", "instructions": "How much?", "criteria": criteria}
-    client.decisions.create(model="mo-2.0", state={}, questions={"amount": question})
-    result = client.decisions.create(model="mo-2.0", state={}, questions=NumericReview)
+    client.decisions.create(model="mo-2.1", state={}, questions={"amount": question})
+    result = client.decisions.create(model="mo-2.1", state={}, questions=NumericReview)
     assert_type(result.amount.number, float)
     assert_type(result.amount.confidence, float)
     assert_type(result.numbers, dict[str, NumberAnswer])

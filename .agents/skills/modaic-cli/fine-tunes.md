@@ -59,7 +59,7 @@ modaic fine-tunes create --model acme/support-priority \
 
 ## Continue training from a completed fine-tune
 
-To train on new data after a successful Mo 2.0 LoRA run, select its published
+To train on new data after a successful Mo 2.1 LoRA run, select its published
 revision in `model` (for example, `acme/support-priority@v1`) and select LoRA.
 The new job loads the saved adapter and classification head, uses the saved
 question instructions, and starts a fresh optimizer at step zero.
@@ -169,7 +169,7 @@ file is omitted, Modaic selects that partition deterministically from the
 training file. Optional groupId keeps related inputs together; duplicates
 cannot cross files. Optional IDs must be unique within a file.
 
-For Mo 2.0 image training, select LoRA. Each row may include an `assets`
+For Mo 2.1 image training, select LoRA. Each row may include an `assets`
 object with up to ten named images. Supply each image as
 `{type:"image", format:"png"|"jpg"|"jpeg"|"webp", data_base64:"..."}`
 using raw base64. Reference asset IDs in state, instructions, or criteria.

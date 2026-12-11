@@ -80,7 +80,7 @@ CASES = [
 
 
 def body(answers: dict[str, Any]) -> dict[str, Any]:
-    return {"model": "mo-2.0", "answers": answers, "usage": {"input_tokens": 1, "output_tokens": 1}}
+    return {"model": "mo-2.1", "answers": answers, "usage": {"input_tokens": 1, "output_tokens": 1}}
 
 
 @pytest.mark.parametrize("question,answer,attribute,expected", CASES)
@@ -96,7 +96,7 @@ async def test_dictionary_primitive(
         resource.create,
         state="Paris",
         questions={"evidence": question},
-        **({} if bound else {"model": "mo-2.0"}),
+        **({} if bound else {"model": "mo-2.1"}),
     )
     result = result.answers["evidence"]
     assert type(result) is type(question)
@@ -111,7 +111,7 @@ async def test_dictionary_primitive(
         resource.create,
         state="Paris",
         questions={"evidence": result},
-        **({} if bound else {"model": "mo-2.0"}),
+        **({} if bound else {"model": "mo-2.1"}),
     )
     assert json.loads(api.requests[-1].content)["questions"] == {"evidence": wire}
     with pytest.raises(AttributeError):
@@ -127,7 +127,7 @@ async def test_dictionary_answer_compatibility(api: Harness) -> None:
     api.handler = lambda _: httpx.Response(200, json=body(answers))
     result = await call(
         api.client.decisions.create,
-        model="mo-2.0",
+        model="mo-2.1",
         state="Paris",
         questions={
             "country": CASES[1][0],
@@ -161,7 +161,7 @@ async def test_questions_primitive_annotations(api: Harness) -> None:
         ),
     )
     result = await call(
-        api.client.decisions.create, model="mo-2.0", state="Paris", questions=Document
+        api.client.decisions.create, model="mo-2.1", state="Paris", questions=Document
     )
     assert type(result.country) is Choice and result.country.choice == "fr"
     assert type(result.severity) is Score and result.severity.score == 0.7
@@ -177,7 +177,7 @@ async def test_dictionary_nullable_and_inferred_empty_name(api: Harness) -> None
     api.handler = lambda _: httpx.Response(200, json=body(answers))
     result = await call(
         api.client.decisions.create,
-        model="mo-2.0",
+        model="mo-2.1",
         state="Paris",
         questions={"": Span(name="ignored", instructions="Find").nullable()},
     )
@@ -185,7 +185,7 @@ async def test_dictionary_nullable_and_inferred_empty_name(api: Harness) -> None
     answers["__modaic_answerable_"]["noul"] = 0.9
     result = await call(
         api.client.decisions.create,
-        model="mo-2.0",
+        model="mo-2.1",
         state="Paris",
         questions={"": Span(name="ignored", instructions="Find").nullable()},
     )
@@ -207,7 +207,7 @@ async def test_wrong_dictionary_answer_type(api: Harness) -> None:
     with pytest.raises(ModaicConnectionError):
         await call(
             api.client.decisions.create,
-            model="mo-2.0",
+            model="mo-2.1",
             state="Paris",
             questions={"answer": Span(instructions="Find")},
         )
@@ -222,7 +222,7 @@ async def test_questions_answer_annotations_return_public_classes(api: Harness) 
         200, json=body({"country": CASES[1][1], "quote": CASES[5][1]})
     )
     result = await call(
-        api.client.decisions.create, model="mo-2.0", state="Paris", questions=Document
+        api.client.decisions.create, model="mo-2.1", state="Paris", questions=Document
     )
     assert type(result.country) is Choice and isinstance(result.country, ChoiceAnswer)
     assert type(result.quote) is Span and isinstance(result.quote, SpanAnswer)
@@ -233,7 +233,7 @@ async def test_questions_answer_annotations_return_public_classes(api: Harness) 
 )
 async def test_reject_direct_questions(api: Harness, questions: Any) -> None:
     with pytest.raises(TypeError, match="dictionary or Questions"):
-        await call(api.client.decisions.create, model="mo-2.0", state="Paris", questions=questions)
+        await call(api.client.decisions.create, model="mo-2.1", state="Paris", questions=questions)
     assert not api.requests
 
 
@@ -241,7 +241,7 @@ async def test_dictionary_key_overrides_optional_name(api: Harness) -> None:
     api.handler = lambda _: httpx.Response(200, json=body({"evidence": CASES[5][1]}))
     question = Span(name="other", instructions="Find")
     result = await call(
-        api.client.decisions.create, model="mo-2.0", state="Paris", questions={"evidence": question}
+        api.client.decisions.create, model="mo-2.1", state="Paris", questions={"evidence": question}
     )
     assert result.answers["evidence"].name == "evidence"
     assert question.name == "other"

@@ -13,7 +13,7 @@ COORDINATES = {"top": 0.1, "bottom": 0.8, "left": 0.2, "right": 0.9}
 
 def response(box: Any = None) -> dict[str, Any]:
     return {
-        "model": "mo-2.0",
+        "model": "mo-2.1",
         "answers": {
             "region": {"type": "box", "box": COORDINATES if box is None else box, "confidence": 0.9}
         },
@@ -29,7 +29,7 @@ async def test_box(api: Harness, class_based: bool) -> None:
     api.handler = lambda _: httpx.Response(200, json=response())
     result = await call(
         api.client.decisions.create,
-        model="mo-2.0",
+        model="mo-2.1",
         state={},
         questions=Image if class_based else {"region": Box(instructions="Find the object")},
     )
@@ -52,7 +52,7 @@ async def test_box_saved_model_and_nullable(api: Harness) -> None:
     payload["answers"]["__modaic_answerable_region"] = {"type": "noul", "noul": 0.1}
     result = await call(
         api.client.decisions.create,
-        model="mo-2.0",
+        model="mo-2.1",
         state={},
         questions={"region": Box(instructions="Find").nullable()},
     )

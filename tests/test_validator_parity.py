@@ -12,7 +12,7 @@ from modaic import Box, Choice, ChoiceAnswer, DecisionResponse, Question, Questi
 
 def payload() -> dict[str, Any]:
     return {
-        "model": "mo-2.0",
+        "model": "mo-2.1",
         "answers": {
             "country": {
                 "type": "choice",
@@ -56,7 +56,7 @@ async def test_before_validators_receive_wire_dicts(api: Harness, inline: bool) 
     api.handler = lambda _: httpx.Response(200, json=payload())
     result = await call(
         api.client.decisions.create,
-        model="mo-2.0",
+        model="mo-2.1",
         state={},
         response_model=Review,
         **({"questions": {"country": Choice(criteria={"FR": "France"})}} if inline else {}),
@@ -81,7 +81,7 @@ async def test_custom_answer_subclass_is_preserved(api: Harness) -> None:
     api.handler = lambda _: httpx.Response(200, json=payload())
     result = await call(
         api.client.decisions.create,
-        model="mo-2.0",
+        model="mo-2.1",
         state={},
         questions={"country": Choice(instructions="Country?", criteria={"FR": "France"})},
         response_model=Review,
@@ -116,13 +116,13 @@ async def test_public_primitive_response_model_and_questions_before_validators(
     api.handler = lambda _: httpx.Response(200, json=payload())
     explicit = await call(
         api.client.decisions.create,
-        model="mo-2.0",
+        model="mo-2.1",
         state={},
         questions={"country": Choice(criteria={"FR": "France"})},
         response_model=Review,
     )
     questions_result = await call(
-        api.client.decisions.create, model="mo-2.0", state={}, questions=CountryQuestions
+        api.client.decisions.create, model="mo-2.1", state={}, questions=CountryQuestions
     )
     assert explicit.country.choice == questions_result.country.choice == "fr"
     assert explicit.country is explicit.answers["country"]
@@ -140,14 +140,14 @@ async def test_integer_score_maps_and_json_roundtrip(api: Harness) -> None:
     api.handler = lambda _: httpx.Response(
         200,
         json={
-            "model": "mo-2.0",
+            "model": "mo-2.1",
             "answers": {"rating": raw},
             "usage": {"input_tokens": 1, "output_tokens": 1},
         },
     )
     result = await call(
         api.client.decisions.create,
-        model="mo-2.0",
+        model="mo-2.1",
         state={},
         questions={"rating": Score(criteria=["Low", "High"])},
     )
@@ -168,7 +168,7 @@ async def test_box_null_confidence(api: Harness) -> None:
     api.handler = lambda _: httpx.Response(
         200,
         json={
-            "model": "mo-2.0",
+            "model": "mo-2.1",
             "answers": {"region": raw},
             "usage": {"input_tokens": 1, "output_tokens": 1},
         },
@@ -191,7 +191,7 @@ async def test_after_model_validator_transformations_are_retained(api: Harness) 
     api.handler = lambda _: httpx.Response(200, json=payload())
     result = await call(
         api.client.decisions.create,
-        model="mo-2.0",
+        model="mo-2.1",
         state={},
         questions={"country": Choice(criteria={"FR": "France"})},
         response_model=Review,

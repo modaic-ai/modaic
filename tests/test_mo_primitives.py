@@ -20,13 +20,13 @@ def handler(request: httpx.Request) -> httpx.Response:
     import json
 
     body = json.loads(request.content)
-    assert body["model"] == "mo-2.0"
+    assert body["model"] == "mo-2.1"
     assert body["assets"]["photo"]["data_base64"] == "test-bytes"
     assert body["questions"]["owner"] == {"type": "span", "instructions": "Who?"}
     return httpx.Response(
         200,
         json={
-            "model": "mo-2.0",
+            "model": "mo-2.1",
             "usage": {"input_tokens": 10, "output_tokens": 0},
             "answers": {
                 "owner": {
@@ -47,7 +47,7 @@ def handler(request: httpx.Request) -> httpx.Response:
 
 def parameters() -> dict[str, Any]:
     return dict(
-        model="mo-2.0",
+        model="mo-2.1",
         state="😀 Alice photo",
         assets={"photo": {"type": "image", "format": "png", "data_base64": "test-bytes"}},
         questions={
@@ -173,7 +173,7 @@ async def test_nullable_extraction(probability: float, class_based: bool) -> Non
         return httpx.Response(
             200,
             json={
-                "model": "mo-2.0",
+                "model": "mo-2.1",
                 "usage": {"input_tokens": 5, "output_tokens": 0},
                 "answers": {
                     "owner": {
@@ -196,7 +196,7 @@ async def test_nullable_extraction(probability: float, class_based: bool) -> Non
         api_key="test", http_client=httpx.AsyncClient(transport=httpx.MockTransport(respond))
     ) as client:
         result = await client.decisions.create(
-            model="mo-2.0",
+            model="mo-2.1",
             state="😀 Alice",
             questions=Review if class_based else {"owner": Span(instructions="Who?").nullable()},
         )

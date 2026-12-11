@@ -98,7 +98,7 @@ def test_fine_tune_contract_and_full_training_controls() -> None:
         http_client=httpx.Client(base_url="https://example.test/api/v1", transport=transport),
     ) as client:
         created = client.fine_tunes.create(
-            model="mo-1.3.1",
+            model="mo-2.1",
             destination="acme/color-model",
             training_file="hard-labels",
             training_type="lora",
@@ -130,7 +130,7 @@ def test_fine_tune_contract_and_full_training_controls() -> None:
     create = requests[0]
     assert create.headers["idempotency-key"] == "fine-tune-123"
     assert json.loads(create.content) == {
-        "model": "mo-1.3.1",
+        "model": "mo-2.1",
         "destination": "acme/color-model",
         "training_file": "hard-labels",
         "training_type": "lora",
