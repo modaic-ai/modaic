@@ -124,6 +124,12 @@ def response_for(request: httpx.Request) -> httpx.Response:
                         "description": "Support model",
                         "type": "repository",
                         "repository_id": MODEL_ID,
+                        "model_id": "farouk1/support-triage",
+                        "display_name": "support-triage",
+                        "model_api_supported": False,
+                        "serverless_supported": True,
+                        "training_supported": True,
+                        "is_custom": True,
                     }
                 ]
             },
@@ -831,7 +837,14 @@ def test_sync_client_covers_the_documented_api_surface() -> None:
         idempotency_key="decision-1",
     )
     assert result.answers["refund"].type == "noul"
-    assert client.models.list().models[0].repository_id == MODEL_ID
+    summary = client.models.list().models[0]
+    assert summary.repository_id == MODEL_ID
+    assert summary.model_id == summary.name
+    assert summary.display_name == "support-triage"
+    assert summary.model_api_supported is False
+    assert summary.serverless_supported is True
+    assert summary.training_supported is True
+    assert summary.is_custom is True
     client.models.create(
         workspace="farouk1", slug="support-triage", model="mo-2.1", default_branch="main"
     )

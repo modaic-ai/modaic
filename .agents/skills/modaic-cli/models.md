@@ -2,7 +2,7 @@
 
 ## list
 
-List your models.
+Use `modaic models list` to check model capabilities. Show `display_name` and send `model_id` in requests. Check `model_api_supported` for direct calls, `is_custom` and `serverless_supported` together for custom inference, and `training_supported` for fine-tuning. Training-only models cannot serve predictions on Modaic.
 
 ```bash
 modaic models list

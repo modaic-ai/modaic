@@ -20,6 +20,10 @@ Prefer primitive annotations (`Choice[Literal[...]]`, `Noul`, `Number`, `Text`,
 Native annotations below remain supported for value extraction.
 
 
+## Model discovery
+
+Use `client.models.list()` to check model capabilities. Show `display_name` and send `model_id` in requests. Check `model_api_supported` for direct calls, `is_custom` and `serverless_supported` together for custom inference, and `training_supported` for fine-tuning. Training-only models cannot serve predictions on Modaic.
+
 ## Configuration
 
 Use `MODAIC_API_KEY` or `Modaic(api_key=...)`; never embed real keys in code.

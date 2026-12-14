@@ -902,6 +902,12 @@ class CurrentUser(APIModel):
 
 class ModelSummary(APIModel):
     name: str
+    model_id: str | None = None
+    display_name: str | None = None
+    model_api_supported: bool | None = None
+    serverless_supported: bool | None = None
+    training_supported: bool | None = None
+    is_custom: bool | None = None
     description: str
     type: Literal["base", "repository"]
     repository_id: str | None = None
