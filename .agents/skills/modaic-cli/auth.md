@@ -38,16 +38,15 @@ scope.
 ## Stored API-key login
 
 1. Have the user create an API key in Modaic settings under API keys.
-2. Run the following in the user's interactive terminal:
+2. Have the user run this in their own private terminal outside the agent session.
 
 ```bash
 modaic login --token-stdin
 ```
 
-3. Have the user paste the key and press Enter. Stdin is not masked; do not
-   request or echo the key through chat or tool output. The CLI verifies the
-   key, then saves it locally. For an existing secret-manager workflow, pipe
-   the secret directly to stdin instead of putting it in a shell command.
+3. Prefer piping from the user's secret manager directly into stdin. Manual
+   input is visible on screen. The CLI verifies the key and stores it locally.
+   Never collect the key through chat or an agent-controlled terminal.
 4. Run commands normally:
 
 ```bash

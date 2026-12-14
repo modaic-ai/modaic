@@ -46,7 +46,6 @@ modaic fine-tunes create --model acme/support-priority \
 | `--early-stopping-patience` | Evaluations without improvement before stopping. API default: `2`. |
 | `--early-stopping-min-delta` | Minimum improvement. API default: `0`. |
 | `--early-stopping-warmup-evals` | Evaluations before checking for early stopping. API default: `1`. |
-| `--wandb-api-key` | Weights & Biases API key. Keep it secret. |
 | `--wandb-base-url` | Weights & Biases service URL. |
 | `--wandb-project-name` | Weights & Biases project. |
 | `--wandb-name` | Weights & Biases run name. |
@@ -56,6 +55,11 @@ modaic fine-tunes create --model acme/support-priority \
 | `-h, --help` | Show usage and options. |
 
 `--wait` returns failed/cancelled jobs too; check `status` and `error`. A timeout does not cancel training.
+
+Leave Weights & Biases tracking off unless requested. If tracking requires
+a key, pause before submitting the job. The CLI accepts that key as a command
+argument, which can expose it in process listings or tool history. Have the
+user configure tracking outside the agent session. Never request or pass the key.
 
 ## Continue training from a completed fine-tune
 
