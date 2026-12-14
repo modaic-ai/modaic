@@ -3,11 +3,14 @@ from typing import Literal, assert_type
 
 from modaic import (
     AsyncModaic,
+    AudioAsset,
     Box,
     Choice,
     Date,
     Datetime,
     DecisionResponse,
+    ImageAsset,
+    InlineAsset,
     Modaic,
     Noul,
     Number,
@@ -21,6 +24,7 @@ from modaic import (
     SpanAnswer,
     Time,
     TokenUsage,
+    VideoAsset,
 )
 from modaic._resources import AsyncModelDecisions, ModelDecisions
 from modaic.types import Answer, JsonValue
@@ -144,3 +148,17 @@ def number_contract_types(client: Modaic) -> None:
     assert_type(result.amount.number, float)
     assert_type(result.amount.confidence, float)
     assert_type(result.numbers, dict[str, NumberAnswer])
+
+
+def media_asset_types(client: Modaic) -> None:
+    image: ImageAsset = {"type": "image", "format": "png", "data_base64": "aGVsbG8="}
+    audio: AudioAsset = {"type": "audio", "format": "mp3", "data_base64": "SUQzAw=="}
+    video: VideoAsset = {"type": "video", "format": "mp4", "data_base64": "AAAAIGZ0eXA="}
+    assets: dict[str, InlineAsset] = {"img": image, "clip": audio, "vid": video}
+    result = client.predictions.create(
+        model="cloudflare/clef-omni",
+        state={"image": "img", "audio": "clip", "video": "vid"},
+        assets=assets,
+        questions={"ok": Noul(instructions="Does clip match vid?")},
+    )
+    assert_type(result, DecisionResponse)

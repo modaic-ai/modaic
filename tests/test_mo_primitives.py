@@ -236,3 +236,64 @@ def test_cli_decision_request(monkeypatch: Any, capsys: Any, tmp_path: Any) -> N
     )
     assert cli.main(["--json", "predictions", "create", "--request", str(path)]) == 0
     assert json.loads(capsys.readouterr().out)["answers"]["owner"]["span"]["text"] == "Alice"
+
+
+def test_clef_omni_audio_and_video_assets() -> None:
+    import json
+
+    from modaic import AudioAsset, Choice, Noul, VideoAsset
+
+    def respond(request: httpx.Request) -> httpx.Response:
+        body = json.loads(request.content)
+        assert body["model"] == "cloudflare/clef-omni"
+        assert body["assets"] == {
+            "clip-wav": {"type": "audio", "format": "wav", "data_base64": "UklGRg=="},
+            "clip-mp3": {"type": "audio", "format": "mp3", "data_base64": "SUQzAw=="},
+            "demo-mp4": {"type": "video", "format": "mp4", "data_base64": "AAAAIGZ0eXA="},
+            "demo-webm": {"type": "video", "format": "webm", "data_base64": "GkXfoQ=="},
+        }
+        assert body["state"] == {"call": "clip-wav", "recording": "demo-mp4"}
+        return httpx.Response(
+            200,
+            json={
+                "model": "cloudflare/clef-omni",
+                "usage": {"input_tokens": 120, "output_tokens": 0},
+                "answers": {
+                    "escalated": {"type": "noul", "noul": 0.91},
+                    "tone": {
+                        "type": "choice",
+                        "choice": "calm",
+                        "probabilities": {"calm": 0.85, "angry": 0.15},
+                        "confidence": 0.85,
+                    },
+                },
+            },
+        )
+
+    audio_wav: AudioAsset = {"type": "audio", "format": "wav", "data_base64": "UklGRg=="}
+    audio_mp3: AudioAsset = {"type": "audio", "format": "mp3", "data_base64": "SUQzAw=="}
+    video_mp4: VideoAsset = {"type": "video", "format": "mp4", "data_base64": "AAAAIGZ0eXA="}
+    video_webm: VideoAsset = {"type": "video", "format": "webm", "data_base64": "GkXfoQ=="}
+
+    with Modaic(
+        api_key="test", http_client=httpx.Client(transport=httpx.MockTransport(respond))
+    ) as client:
+        result = client.predictions.create(
+            model="cloudflare/clef-omni",
+            state={"call": "clip-wav", "recording": "demo-mp4"},
+            assets={
+                "clip-wav": audio_wav,
+                "clip-mp3": audio_mp3,
+                "demo-mp4": video_mp4,
+                "demo-webm": video_webm,
+            },
+            questions={
+                "escalated": Noul(instructions="Did clip-wav escalate compared to clip-mp3?"),
+                "tone": Choice(
+                    instructions="Classify tone in demo-mp4.",
+                    criteria={"calm": "Calm delivery", "angry": "Angry delivery like demo-webm"},
+                ),
+            },
+        )
+    assert result.nouls["escalated"].noul == 0.91
+    assert result.choices["tone"].choice == "calm"
