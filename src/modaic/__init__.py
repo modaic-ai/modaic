@@ -28,6 +28,7 @@ from .errors import (
 )
 from .types import (
     Annotation,
+    AudioAsset,
     BatchDecision,
     BatchDecisionList,
     BatchPrediction,
@@ -72,6 +73,8 @@ from .types import (
     FineTunePublication,
     FineTuneResult,
     FineTuneStatus,
+    ImageAsset,
+    InlineAsset,
     InlineExample,
     InstructionOptimization,
     InstructionOptimizationList,
@@ -126,6 +129,7 @@ from .types import (
     Upload,
     UploadPart,
     UploadResult,
+    VideoAsset,
 )
 
 try:
@@ -143,6 +147,7 @@ __all__ = [
     "InstructionOptimizationLogs",
     "InstructionOptimizationProgress",
     "Annotation",
+    "AudioAsset",
     "AsyncModaic",
     "AsyncModaicClient",
     "AsyncModelDecisions",
@@ -214,6 +219,8 @@ __all__ = [
     "FineTuneResult",
     "FineTuneStatus",
     "FineTunes",
+    "ImageAsset",
+    "InlineAsset",
     "InlineExample",
     "JobError",
     "Resource",
@@ -260,4 +267,5 @@ __all__ = [
     "UploadResult",
     "TokenUsage",
     "ThinkingResult",
+    "VideoAsset",
 ]

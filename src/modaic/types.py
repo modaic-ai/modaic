@@ -37,6 +37,27 @@ JsonValue = PydanticJsonValue
 ReasoningEffort = Literal["low", "medium", "high", "xhigh"]
 
 
+class ImageAsset(TypedDict):
+    type: NotRequired[Literal["image"]]
+    format: Literal["png", "jpg", "jpeg"]
+    data_base64: str
+
+
+class AudioAsset(TypedDict):
+    type: Literal["audio"]
+    format: Literal["wav", "mp3"]
+    data_base64: str
+
+
+class VideoAsset(TypedDict):
+    type: Literal["video"]
+    format: Literal["mp4", "webm"]
+    data_base64: str
+
+
+InlineAsset = ImageAsset | AudioAsset | VideoAsset
+
+
 class NoulCriteria(TypedDict, total=False):
     true: JsonValue
     false: JsonValue
