@@ -1402,9 +1402,7 @@ class FineTuneLogs(APIModel):
     running: bool
 
 
-DeploymentStatus = Literal[
-    "provisioning", "ready", "paused", "deleting", "deleted", "failed"
-]
+DeploymentStatus = Literal["provisioning", "ready", "paused", "deleting", "deleted", "failed"]
 
 
 class DeploymentWorkspace(APIModel):

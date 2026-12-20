@@ -62,15 +62,20 @@ with Modaic() as client:
         state={"description": "Waterproof hiking boots, size 42"},
         questions={
             "outdoor": Noul(instructions="Is this product intended for outdoor use?"),
-            "department": Choice(criteria={
-                "apparel": "Clothes and footwear",
-                "electronics": "Electronic devices",
-                "other": "Other products",
-            }),
-            "specificity": Score(criteria=[
-                "No identifiable product", "Product category only",
-                "Specific product with useful details",
-            ]),
+            "department": Choice(
+                criteria={
+                    "apparel": "Clothes and footwear",
+                    "electronics": "Electronic devices",
+                    "other": "Other products",
+                }
+            ),
+            "specificity": Score(
+                criteria=[
+                    "No identifiable product",
+                    "Product category only",
+                    "Specific product with useful details",
+                ]
+            ),
         },
         idempotency_key="catalog-item-42-v1",
     )
@@ -116,7 +121,8 @@ answers raise `ModaicConnectionError`.
 ```python
 with Modaic() as client:
     model = client.models.create(
-        workspace="acme", slug="support-priority",
+        workspace="acme",
+        slug="support-priority",
         model="mo-latest",
         questions={"urgent": Noul(instructions="Does this require urgent action?")},
     )
@@ -283,6 +289,7 @@ from datetime import date
 from typing import Literal
 from modaic import Modaic, Question, Questions
 
+
 class Review(Questions):
     country: Literal["fr", "us"] | None = Question(
         instructions="Which country is the address in?",
@@ -294,9 +301,12 @@ class Review(Questions):
     published: date = Question(instructions="What is the publication date?", format="YYYY-MM-DD")
     summary: str | None = Question(instructions="Summarize the address.", nullable=0.8)
 
+
 with Modaic() as client:
     result = client.predictions.create(
-        model="mo-latest", state={"address": "Paris, France"}, questions=Review,
+        model="mo-latest",
+        state={"address": "Paris, France"},
+        questions=Review,
     )
     print(result.country)  # "fr", "us", or None; result is typed as Review.
 ```
@@ -341,6 +351,7 @@ values. `Questions` cannot be combined with `response_model`.
 ```python
 from datetime import date, datetime, time
 from modaic import Question, Questions, SpanAnswer
+
 
 class Document(Questions):
     published: date = Question(instructions="Publication date?")
@@ -391,7 +402,8 @@ are not accepted as `questions`.
 
 ```python
 result = client.predictions.create(
-    model="mo-2.1", state="The event is in Paris.",
+    model="mo-2.1",
+    state="The event is in Paris.",
     questions={"evidence": Span(instructions="Find the city name")},
 )
 span = result.answers["evidence"]
@@ -424,9 +436,11 @@ probabilities. Native annotations remain supported for existing callers.
 from typing import Literal
 from modaic import Choice, Date, Datetime, Noul, Question, Questions, Time
 
+
 class Review(Questions):
     country: Choice[Literal["fr", "us"]] | None = Question(
-        instructions="Which country?", criteria=["France", "United States"],
+        instructions="Which country?",
+        criteria=["France", "United States"],
     )
     relevant: Noul = Question(instructions="Is this relevant?")
     published: Date = Question(instructions="Publication date?")

@@ -633,9 +633,7 @@ async def test_async_deployment_stream_full_protocol_and_pipeline() -> None:
                 # Binary "part" frame with raw JPEG bytes (zero base64!)
                 bin_req_id = await stream.send(
                     state={"frame": 42},
-                    assets={
-                        "camera": StreamAsset(data=raw_jpeg, format="jpeg", type="image")
-                    },
+                    assets={"camera": StreamAsset(data=raw_jpeg, format="jpeg", type="image")},
                 )
                 bin_event = await stream.recv()
                 assert isinstance(bin_event, StreamResponseEvent)
@@ -686,6 +684,7 @@ async def test_async_deployment_stream_full_protocol_and_pipeline() -> None:
 def test_sync_deployment_stream_full_protocol_and_pipeline() -> None:
     raw_jpeg = b"\xff\xd8\xff\xe0SYNC-RAW-JPEG\xff\xd9"
     with _sync_ws_server() as (endpoint_url, server_state):
+
         def http_handler(request: httpx.Request) -> httpx.Response:
             if request.method == "POST" and request.url.path == "/api/v1/deployments":
                 return httpx.Response(
@@ -778,9 +777,7 @@ def test_sync_deployment_stream_full_protocol_and_pipeline() -> None:
 # -- CLI tests ---------------------------------------------------------------
 
 
-def test_cli_deployments_create_id_only_list_get_delete(
-    monkeypatch: Any, capsys: Any
-) -> None:
+def test_cli_deployments_create_id_only_list_get_delete(monkeypatch: Any, capsys: Any) -> None:
     deployment = Deployment.model_validate(_deployment_payload())
     deployment_list = DeploymentList.model_validate({"deployments": [_deployment_payload()]})
 
@@ -843,9 +840,7 @@ def test_cli_deployments_create_id_only_list_get_delete(
     client.deployments.delete.assert_called_once_with(DEPLOYMENT_ID)
 
 
-def test_cli_deployments_stream_jsonl_over_real_ws(
-    monkeypatch: Any, capsys: Any
-) -> None:
+def test_cli_deployments_stream_jsonl_over_real_ws(monkeypatch: Any, capsys: Any) -> None:
     with _sync_ws_server() as (endpoint_url, _server_state):
         client = Modaic(
             api_key="cli-ws-key",

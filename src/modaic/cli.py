@@ -731,9 +731,7 @@ def _deployments(args: argparse.Namespace) -> None:
                     try:
                         payload = json.loads(line)
                     except json.JSONDecodeError as exc:
-                        raise CLIError(
-                            f"Invalid JSON on stdin line {line_no}: {exc.msg}"
-                        ) from exc
+                        raise CLIError(f"Invalid JSON on stdin line {line_no}: {exc.msg}") from exc
                     if not isinstance(payload, dict) or "state" not in payload:
                         raise CLIError(
                             f"Stdin line {line_no} must be a JSON object containing 'state'."
@@ -757,9 +755,7 @@ def _deployments(args: argparse.Namespace) -> None:
                     stream.send(**send_kwargs)
                     event = stream.recv()
                     print(
-                        json.dumps(
-                            _json_value(event), separators=(",", ":"), ensure_ascii=False
-                        ),
+                        json.dumps(_json_value(event), separators=(",", ":"), ensure_ascii=False),
                         flush=True,
                     )
             return
@@ -1051,9 +1047,7 @@ def _build_parser() -> argparse.ArgumentParser:
     dep_create.add_argument("--region")
     dep_create.add_argument("--regions", action="append")
     dep_create.add_argument("--gpu")
-    dep_create.add_argument(
-        "--scale-to-zero", action=argparse.BooleanOptionalAction, default=None
-    )
+    dep_create.add_argument("--scale-to-zero", action=argparse.BooleanOptionalAction, default=None)
     dep_create.add_argument("--min-replicas", type=int)
     dep_create.add_argument("--max-replicas", type=int)
     dep_create.add_argument("--buffer-containers", type=int)
@@ -1086,9 +1080,7 @@ def _build_parser() -> argparse.ArgumentParser:
     dep_update.add_argument("--name")
     dep_update.add_argument("--revision")
     dep_update.add_argument("--regions", action="append")
-    dep_update.add_argument(
-        "--scale-to-zero", action=argparse.BooleanOptionalAction, default=None
-    )
+    dep_update.add_argument("--scale-to-zero", action=argparse.BooleanOptionalAction, default=None)
     dep_update.add_argument("--min-replicas", type=int)
     dep_update.add_argument("--max-replicas", type=int)
     dep_update.add_argument("--buffer-containers", type=int)
