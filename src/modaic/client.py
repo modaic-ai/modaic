@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import httpx
 
+from ._deployments import AsyncDeployments, Deployments
 from ._fine_tuning import AsyncFineTunes, FineTunes
 from ._protege import AsyncProtege, Protege
 from ._resources import (
@@ -51,6 +52,7 @@ class Modaic:
         self.uploads = Uploads(self._transport)
         self.resources = Resources(self._transport)
         self.protege = Protege(self._transport)
+        self.deployments = Deployments(self._transport)
 
     def close(self) -> None:
         self._transport.close()
@@ -91,6 +93,7 @@ class AsyncModaic:
         self.uploads = AsyncUploads(self._transport)
         self.resources = AsyncResources(self._transport)
         self.protege = AsyncProtege(self._transport)
+        self.deployments = AsyncDeployments(self._transport)
 
     async def close(self) -> None:
         await self._transport.close()

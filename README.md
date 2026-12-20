@@ -49,9 +49,7 @@ from modaic import Modaic
 
 with Modaic() as modaic:
     result = modaic.predictions.create(
-        state={
-            "ticket": "I was charged twice for order 4832. Please refund one charge."
-        },
+        state={"ticket": "I was charged twice for order 4832. Please refund one charge."},
         model="mo-2.1",
         questions={
             "needs_refund": {
@@ -378,6 +376,7 @@ from datetime import date
 from typing import Literal
 from modaic import Modaic, Question, Questions
 
+
 class Review(Questions):
     country: Literal["fr", "us"] | None = Question(
         instructions="Which country is the address in?",
@@ -389,9 +388,12 @@ class Review(Questions):
     published: date = Question(instructions="What is the publication date?", format="YYYY-MM-DD")
     summary: str | None = Question(instructions="Summarize the address.", nullable=0.8)
 
+
 with Modaic() as client:
     result = client.predictions.create(
-        model="mo-2.1", state={"address": "Paris, France"}, questions=Review,
+        model="mo-2.1",
+        state={"address": "Paris, France"},
+        questions=Review,
     )
     print(result.country)  # "fr", "us", or None; result is typed as Review.
 ```
@@ -436,6 +438,7 @@ values. `Questions` cannot be combined with `response_model`.
 ```python
 from datetime import date, datetime, time
 from modaic import Question, Questions, SpanAnswer
+
 
 class Document(Questions):
     published: date = Question(instructions="Publication date?")
@@ -486,7 +489,8 @@ are not accepted as `questions`.
 
 ```python
 result = client.predictions.create(
-    model="mo-2.1", state="The event is in Paris.",
+    model="mo-2.1",
+    state="The event is in Paris.",
     questions={"evidence": Span(instructions="Find the city name")},
 )
 span = result.answers["evidence"]
@@ -519,9 +523,11 @@ probabilities. Native annotations remain supported for existing callers.
 from typing import Literal
 from modaic import Choice, Date, Datetime, Noul, Question, Questions, Time
 
+
 class Review(Questions):
     country: Choice[Literal["fr", "us"]] | None = Question(
-        instructions="Which country?", criteria=["France", "United States"],
+        instructions="Which country?",
+        criteria=["France", "United States"],
     )
     relevant: Noul = Question(instructions="Is this relevant?")
     published: Date = Question(instructions="Publication date?")

@@ -1402,6 +1402,87 @@ class FineTuneLogs(APIModel):
     running: bool
 
 
+DeploymentStatus = Literal["provisioning", "ready", "paused", "deleting", "deleted", "failed"]
+
+
+class DeploymentWorkspace(APIModel):
+    id: str
+    kind: str
+    slug: str
+
+
+class DeploymentScaling(APIModel):
+    min_replicas: int = Field(alias="minReplicas")
+    max_replicas: int = Field(alias="maxReplicas")
+    buffer_containers: int = Field(default=0, alias="bufferContainers")
+    total_min_replicas: int | None = Field(default=None, alias="totalMinReplicas")
+    total_max_replicas: int | None = Field(default=None, alias="totalMaxReplicas")
+    target_concurrency: int | None = Field(default=None, alias="targetConcurrency")
+    max_concurrency: int | None = Field(default=None, alias="maxConcurrency")
+    scaledown_window_seconds: int | None = Field(default=None, alias="scaledownWindowSeconds")
+
+
+class DeploymentBilling(APIModel):
+    hourly_rate_cents: int | float | None = Field(default=None, alias="hourlyRateCents")
+    total_billed_seconds: int | float | None = Field(default=None, alias="totalBilledSeconds")
+    total_billed_cents: int | float | None = Field(default=None, alias="totalBilledCents")
+    last_billed_at: datetime | None = Field(default=None, alias="lastBilledAt")
+
+
+class Deployment(APIModel):
+    id: str
+    model_id: str | None = Field(default=None, alias="modelId")
+    workspace: DeploymentWorkspace
+    name: str | None = None
+    status: DeploymentStatus
+    status_message: str | None = Field(default=None, alias="statusMessage")
+    model_kind: str | None = Field(default=None, alias="modelKind")
+    requested_model: str = Field(alias="requestedModel")
+    base_model: str | None = Field(default=None, alias="baseModel")
+    repository_id: str | None = Field(default=None, alias="repositoryId")
+    repository_path: str | None = Field(default=None, alias="repositoryPath")
+    requested_revision: str | None = Field(default=None, alias="requestedRevision")
+    resolved_commit_sha: str | None = Field(default=None, alias="resolvedCommitSha")
+    has_tuned_adapter: bool = Field(default=False, alias="hasTunedAdapter")
+    tuned_mode: str | None = Field(default=None, alias="tunedMode")
+    region: str | None = None
+    regions: list[str] = Field(default_factory=list)
+    gpu: str | None = None
+    scale_to_zero: bool = Field(default=False, alias="scaleToZero")
+    scaling: DeploymentScaling | None = None
+    overflow_policy: str | None = Field(default=None, alias="overflowPolicy")
+    endpoint_url: str | None = Field(default=None, alias="endpointUrl")
+    direct_endpoint_url: str | None = Field(default=None, alias="directEndpointUrl")
+    billing: DeploymentBilling | None = None
+    live_stats: dict[str, Any] | None = Field(default=None, alias="liveStats")
+    ready_at: datetime | None = Field(default=None, alias="readyAt")
+    paused_at: datetime | None = Field(default=None, alias="pausedAt")
+    deleted_at: datetime | None = Field(default=None, alias="deletedAt")
+    created_at: datetime = Field(alias="createdAt")
+    updated_at: datetime = Field(alias="updatedAt")
+
+
+class DeploymentList(APIModel):
+    deployments: list[Deployment]
+
+
+class DeploymentEvent(APIModel):
+    id: str | None = None
+    type: str | None = None
+    message: str | None = None
+    created_at: datetime | None = Field(default=None, alias="createdAt")
+
+
+class DeploymentEventList(APIModel):
+    events: list[DeploymentEvent]
+
+
+class DeploymentOptions(APIModel):
+    models: list[Any]
+    regions: list[Any]
+    max_replicas_per_workspace: int = Field(alias="maxReplicasPerWorkspace")
+
+
 # Public prediction terminology; older type imports remain supported.
 PredictionResponse = DecisionResponse
 PredictionRecord = DecisionRecord

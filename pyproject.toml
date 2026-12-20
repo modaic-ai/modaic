@@ -16,6 +16,7 @@ dependencies = [
   "pydantic>=2.8,<3",
   "tqdm>=4.66,<5",
   "typing-extensions>=4.12,<5",
+  "websockets>=14,<17",
 ]
 
 [project.scripts]
