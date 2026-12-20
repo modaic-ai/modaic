@@ -1,6 +1,6 @@
 ---
 name: modaic-cli
-description: Use the Modaic CLI for browser or headless login, model and example management, instruction optimization jobs, dataset uploads, and fine-tuning. Use for terminal workflows rather than programmatic Python or TypeScript integrations.
+description: Use the Modaic CLI for browser or headless login, model and example management, dedicated deployments and WebSocket streaming, instruction optimization jobs, dataset uploads, and fine-tuning. Use for terminal workflows rather than programmatic Python or TypeScript integrations.
 ---
 
 # Modaic CLI
@@ -44,6 +44,7 @@ local file before using a command group; no website lookup is required.
 | modaic instruct-opts | Start, list, inspect, read logs, and cancel instruction optimization jobs. | [instruction-optimizations.md](instruction-optimizations.md) |
 | modaic datasets | Upload, list, inspect, and download datasets and artifacts. | [datasets.md](datasets.md) |
 | modaic fine-tunes | Train from published weights on new data, continue an optimizer checkpoint, or monitor jobs. | [fine-tunes.md](fine-tunes.md) |
+| modaic deployments | Create, manage, pause/resume, delete, and WebSocket-stream dedicated deployments. | [deployments.md](deployments.md) |
 
 ## Shared behavior
 

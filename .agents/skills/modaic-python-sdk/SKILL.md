@@ -571,3 +571,28 @@ the latest retained checkpoint. Use the same workspace, base model, training
 mode, datasets (including validation and evaluation), and compatible optimizer
 settings. Increase total epochs to train further. An explicit `model@revision`
 and `from_checkpoint` cannot be combined.
+
+## Dedicated deployments and WebSocket streaming
+
+`client.deployments` (available on both `Modaic` and `AsyncModaic`) manages dedicated GPU deployments for any supported base model or custom repository:
+- Lifecycle: `options()`, `create(workspace=..., model=..., region=..., wait=False)`, `list(workspace=...)`, `get(deployment_id)`, `update(deployment_id, ...)`, `wait(deployment_id)`, `pause(deployment_id)` *(scales to 0)*, `resume(deployment_id)`, `delete(deployment_id)` *(permanently removes)*, and `events(deployment_id)`.
+- WebSocket streaming (`systemone-ws-v1`, supported across all dedicated models): `client.deployments.stream(deployment_id, drop_policy="fifo" | "latest", questions=...)` connects to `wss://<dedicated-host>/v1/systemone/stream` with `Authorization: Bearer <api_key>`, awaits `{"type": "ready", ...}`, and automatically packs raw-bytes `StreamAsset(data=..., format=...)` entries into zero-base64 binary `"part"` frames.
+- Every sent frame uses the envelope `{"id": "...", "drop_policy": "...", "request": <SystemOneRequest>}` and receives one typed server event (`StreamResponseEvent`, `StreamDroppedEvent`, or `StreamErrorEvent`).
+
+```python
+from modaic import Modaic, Choice, StreamAsset
+
+with Modaic() as client:
+    dep = client.deployments.create(
+        workspace="acme", model="mo-latest", region="us-east", wait=True
+    )
+    try:
+        with client.deployments.stream(dep.id, drop_policy="latest") as stream:
+            res = stream.decide(
+                state="Frame: @frame",
+                assets={"@frame": StreamAsset(data=jpeg_bytes, format="jpeg")},
+                questions={"clear": Choice(criteria={"yes": "Clear", "no": "Blocked"})},
+            )
+    finally:
+        client.deployments.pause(dep.id)  # or client.deployments.delete(dep.id)
+```
