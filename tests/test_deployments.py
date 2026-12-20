@@ -617,8 +617,6 @@ async def test_async_deployment_stream_full_protocol_and_pipeline() -> None:
             ) as stream:
                 assert isinstance(stream.ready, StreamReadyEvent)
                 assert stream.ready.protocol == "systemone-ws-v1"
-                assert stream.ready.session_cache_enabled is True
-                assert stream.ready.max_hot_assets == 16
 
                 # Text JSON frame via decide()
                 res = await stream.decide(state={"ticket": "server down"})
@@ -636,11 +634,8 @@ async def test_async_deployment_stream_full_protocol_and_pipeline() -> None:
                 bin_req_id = await stream.send(
                     state={"frame": 42},
                     assets={
-                        "camera": StreamAsset(
-                            data=raw_jpeg, format="jpeg", type="image", cache=True
-                        )
+                        "camera": StreamAsset(data=raw_jpeg, format="jpeg", type="image")
                     },
-                    evict_assets=["old_frame"],
                 )
                 bin_event = await stream.recv()
                 assert isinstance(bin_event, StreamResponseEvent)
@@ -672,14 +667,12 @@ async def test_async_deployment_stream_full_protocol_and_pipeline() -> None:
         assert len(server_state.binary_frames) == 1
         bin_header, bin_parts = server_state.binary_frames[0]
         assert bin_parts == [raw_jpeg]
-        assert bin_header["evict_assets"] == ["old_frame"]
         cam_meta = bin_header["request"]["assets"]["camera"]
         assert cam_meta == {
             "type": "image",
             "format": "jpeg",
             "part": 0,
             "bytes": len(raw_jpeg),
-            "cache": True,
         }
         assert "data_base64" not in cam_meta
         assert lifecycle == [
@@ -737,7 +730,7 @@ def test_sync_deployment_stream_full_protocol_and_pipeline() -> None:
                 questions=TriageQuestions,
             ) as stream:
                 assert stream.ready.protocol == "systemone-ws-v1"
-                assert stream.ready.max_ram_bytes == 134217728
+                assert stream.ready.protocol == "systemone-ws-v1"
 
                 # decide() with Questions subclass
                 typed = stream.decide(state={"msg": "urgent outage"})

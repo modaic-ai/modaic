@@ -50,15 +50,11 @@ class StreamAsset:
     data: bytes | bytearray | memoryview
     format: str
     type: Literal["image", "audio", "video"] = "image"
-    cache: bool = False
 
 
 class StreamReadyEvent(APIModel):
     type: Literal["ready"] = "ready"
     protocol: str
-    session_cache_enabled: bool
-    max_hot_assets: int
-    max_ram_bytes: int
 
 
 class StreamResponseEvent(APIModel):
@@ -287,8 +283,6 @@ def _encode_assets(
                 "part": part_idx,
                 "bytes": len(raw),
             }
-            if asset.cache:
-                entry["cache"] = True
             encoded[name] = entry
         elif isinstance(asset, Mapping):
             asset_map = cast(Mapping[str, Any], asset)
@@ -321,7 +315,6 @@ def _build_stream_payload(
     example_id: str | _Unset,
     capture: bool | _Unset,
     reasoning_effort: ReasoningEffort | _Unset,
-    evict_assets: Sequence[str] | None,
     response_model: type[BaseModel],
 ) -> tuple[str | bytes, type[BaseModel]]:
     if (
@@ -362,8 +355,6 @@ def _build_stream_payload(
         "drop_policy": drop_policy,
         "request": request_body,
     }
-    if evict_assets is not None:
-        envelope["evict_assets"] = list(evict_assets)
 
     if binary_parts:
         return pack_stream_frame(envelope, binary_parts), resolved_model
@@ -512,7 +503,6 @@ class DeploymentStream:
         reasoning_effort: ReasoningEffort | _Unset = UNSET,
         drop_policy: StreamDropPolicy | None = None,
         request_id: str | None = None,
-        evict_assets: Sequence[str] | None = None,
         response_model: type[BaseModel] = DecisionResponse,
     ) -> str:
         ws = self._require_ws()
@@ -531,7 +521,6 @@ class DeploymentStream:
             example_id=example_id,
             capture=capture,
             reasoning_effort=reasoning_effort,
-            evict_assets=evict_assets,
             response_model=response_model,
         )
         self._pending_models[req_id] = resolved_model
@@ -578,7 +567,6 @@ class DeploymentStream:
         reasoning_effort: ReasoningEffort | _Unset = UNSET,
         drop_policy: StreamDropPolicy | None = None,
         request_id: str | None = None,
-        evict_assets: Sequence[str] | None = None,
         response_model: type[BaseModel] = DecisionResponse,
     ) -> Any:
         req_id = self.send(
@@ -592,7 +580,6 @@ class DeploymentStream:
             reasoning_effort=reasoning_effort,
             drop_policy=drop_policy,
             request_id=request_id,
-            evict_assets=evict_assets,
             response_model=response_model,
         )
         while True:
@@ -713,7 +700,6 @@ class AsyncDeploymentStream:
         reasoning_effort: ReasoningEffort | _Unset = UNSET,
         drop_policy: StreamDropPolicy | None = None,
         request_id: str | None = None,
-        evict_assets: Sequence[str] | None = None,
         response_model: type[BaseModel] = DecisionResponse,
     ) -> str:
         ws = self._require_ws()
@@ -732,7 +718,6 @@ class AsyncDeploymentStream:
             example_id=example_id,
             capture=capture,
             reasoning_effort=reasoning_effort,
-            evict_assets=evict_assets,
             response_model=response_model,
         )
         self._pending_models[req_id] = resolved_model
@@ -782,7 +767,6 @@ class AsyncDeploymentStream:
         reasoning_effort: ReasoningEffort | _Unset = UNSET,
         drop_policy: StreamDropPolicy | None = None,
         request_id: str | None = None,
-        evict_assets: Sequence[str] | None = None,
         response_model: type[BaseModel] = DecisionResponse,
     ) -> Any:
         req_id = await self.send(
@@ -796,7 +780,6 @@ class AsyncDeploymentStream:
             reasoning_effort=reasoning_effort,
             drop_policy=drop_policy,
             request_id=request_id,
-            evict_assets=evict_assets,
             response_model=response_model,
         )
         while True:

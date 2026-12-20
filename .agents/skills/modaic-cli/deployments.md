@@ -39,4 +39,4 @@ modaic deployments pause "$ID"   # or: modaic deployments delete "$ID"
   - `latest`: 1-slot coalescing queue — if the GPU is busy when a newer frame arrives, the queued stale frame is evicted with `{"type": "dropped", "id": "...", "superseded_by": "..."}`.
 - Each stdin line is a JSON System One request (optionally with `"id"` and `"drop_policy"`).
 - Each stdout line is a typed WebSocket event (`"type": "response" | "dropped" | "error"`).
-- Stateless WebSocket streaming (`session_cache_enabled: false`, the default) is compatible with ZDR.
+- Dedicated WebSocket streaming processes each frame transiently and is compatible with ZDR.
