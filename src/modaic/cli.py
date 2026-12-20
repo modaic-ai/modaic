@@ -597,6 +597,174 @@ def _fine_tunes(args: argparse.Namespace) -> None:
             _success("Fine-tune cancelled.", compact=args.json, jobId=args.job_id)
 
 
+def _parse_regions(values: Sequence[str] | None) -> list[str] | None:
+    if not values:
+        return None
+    result: list[str] = []
+    for item in values:
+        for part in item.split(","):
+            stripped = part.strip()
+            if stripped:
+                result.append(stripped)
+    return result or None
+
+
+def _resolve_deployment_id(value: str | None) -> str:
+    if value is not None and value != "-":
+        return value
+    line = sys.stdin.readline().strip()
+    if not line:
+        raise CLIError("A deployment ID is required (pass an argument or pipe one on stdin).")
+    return line
+
+
+def _deployments(args: argparse.Namespace) -> None:
+    compact = bool(getattr(args, "json", False))
+    with _client(args) as client:
+        if args.action == "options":
+            _emit(client.deployments.options(), compact=compact)
+            return
+        if args.action == "create":
+            deployment = client.deployments.create(
+                workspace=args.workspace,
+                model=args.model,
+                name=args.name,
+                revision=args.revision,
+                region=args.region,
+                regions=_parse_regions(args.regions),
+                gpu=args.gpu,
+                scale_to_zero=args.scale_to_zero,
+                min_replicas=args.min_replicas,
+                max_replicas=args.max_replicas,
+                buffer_containers=args.buffer_containers,
+                target_concurrency=args.target_concurrency,
+                max_concurrency=args.max_concurrency,
+                scaledown_window_seconds=args.scaledown_window_seconds,
+                overflow_policy=args.overflow_policy,
+                idempotency_key=args.idempotency_key,
+                wait=args.wait,
+                wait_timeout=args.timeout,
+                poll_interval=args.poll_interval,
+            )
+            if args.id_only:
+                print(deployment.id)
+            else:
+                _emit(deployment, compact=compact)
+            return
+        if args.action == "list":
+            _emit(
+                client.deployments.list(
+                    workspace=args.workspace,
+                    status=args.status,
+                    model=args.model,
+                    include_deleted=True if args.include_deleted else None,
+                    limit=args.limit,
+                    offset=args.offset,
+                ),
+                compact=compact,
+            )
+            return
+        if args.action == "get":
+            _emit(client.deployments.get(args.deployment_id), compact=compact)
+            return
+        if args.action == "update":
+            kwargs: dict[str, Any] = {
+                key: value
+                for key, value in (
+                    ("name", args.name),
+                    ("revision", args.revision),
+                    ("regions", _parse_regions(args.regions)),
+                    ("scale_to_zero", args.scale_to_zero),
+                    ("min_replicas", args.min_replicas),
+                    ("max_replicas", args.max_replicas),
+                    ("buffer_containers", args.buffer_containers),
+                    ("target_concurrency", args.target_concurrency),
+                    ("max_concurrency", args.max_concurrency),
+                    ("scaledown_window_seconds", args.scaledown_window_seconds),
+                    ("overflow_policy", args.overflow_policy),
+                )
+                if value is not None
+            }
+            if not kwargs:
+                raise CLIError("Provide at least one deployment update option.")
+            _emit(client.deployments.update(args.deployment_id, **kwargs), compact=compact)
+            return
+        if args.action == "pause":
+            _emit(client.deployments.pause(args.deployment_id), compact=compact)
+            return
+        if args.action == "resume":
+            _emit(client.deployments.resume(args.deployment_id), compact=compact)
+            return
+        if args.action == "delete":
+            deployment_id = _resolve_deployment_id(args.deployment_id)
+            _emit(client.deployments.delete(deployment_id), compact=compact)
+            return
+        if args.action == "wait":
+            target_statuses = tuple(args.status) if args.status else ("ready",)
+            _emit(
+                client.deployments.wait(
+                    args.deployment_id,
+                    timeout=args.timeout,
+                    poll_interval=args.poll_interval,
+                    target_statuses=target_statuses,
+                ),
+                compact=compact,
+            )
+            return
+        if args.action == "events":
+            _emit(
+                client.deployments.events(args.deployment_id, limit=args.limit),
+                compact=compact,
+            )
+            return
+        if args.action == "stream":
+            deployment_id = _resolve_deployment_id(args.deployment_id)
+            with client.deployments.stream(
+                deployment_id,
+                drop_policy=args.drop_policy,
+                stream_url=args.stream_url,
+            ) as stream:
+                for line_no, raw_line in enumerate(sys.stdin, start=1):
+                    line = raw_line.strip()
+                    if not line:
+                        continue
+                    try:
+                        payload = json.loads(line)
+                    except json.JSONDecodeError as exc:
+                        raise CLIError(
+                            f"Invalid JSON on stdin line {line_no}: {exc.msg}"
+                        ) from exc
+                    if not isinstance(payload, dict) or "state" not in payload:
+                        raise CLIError(
+                            f"Stdin line {line_no} must be a JSON object containing 'state'."
+                        )
+                    send_kwargs: dict[str, Any] = {"state": payload["state"]}
+                    for field in (
+                        "questions",
+                        "assets",
+                        "model",
+                        "revision",
+                        "example_id",
+                        "capture",
+                        "reasoning_effort",
+                        "drop_policy",
+                        "evict_assets",
+                    ):
+                        if field in payload:
+                            send_kwargs[field] = payload[field]
+                    if "id" in payload:
+                        send_kwargs["request_id"] = str(payload["id"])
+                    stream.send(**send_kwargs)
+                    event = stream.recv()
+                    print(
+                        json.dumps(
+                            _json_value(event), separators=(",", ":"), ensure_ascii=False
+                        ),
+                        flush=True,
+                    )
+            return
+
+
 def _protege(args: argparse.Namespace) -> None:
     with _client(args) as client:
         if args.action == "create":
@@ -868,6 +1036,96 @@ def _build_parser() -> argparse.ArgumentParser:
     protege_wait = protege.add_parser("wait")
     protege_wait.add_argument("job_id")
     protege_wait.add_argument("--timeout", type=float, default=3600.0)
+
+    deployments = commands.add_parser(
+        "deployments", help="Manage dedicated deployments and WebSocket streaming."
+    ).add_subparsers(dest="action", required=True)
+    dep_options = deployments.add_parser("options", help="List available deployment options.")
+    dep_options.add_argument("--json", action="store_true", default=argparse.SUPPRESS)
+
+    dep_create = deployments.add_parser("create", help="Create a dedicated deployment.")
+    dep_create.add_argument("--workspace", required=True)
+    dep_create.add_argument("--model", required=True)
+    dep_create.add_argument("--name")
+    dep_create.add_argument("--revision")
+    dep_create.add_argument("--region")
+    dep_create.add_argument("--regions", action="append")
+    dep_create.add_argument("--gpu")
+    dep_create.add_argument(
+        "--scale-to-zero", action=argparse.BooleanOptionalAction, default=None
+    )
+    dep_create.add_argument("--min-replicas", type=int)
+    dep_create.add_argument("--max-replicas", type=int)
+    dep_create.add_argument("--buffer-containers", type=int)
+    dep_create.add_argument("--target-concurrency", type=int)
+    dep_create.add_argument("--max-concurrency", type=int)
+    dep_create.add_argument("--scaledown-window-seconds", type=int)
+    dep_create.add_argument("--overflow-policy")
+    dep_create.add_argument("--idempotency-key")
+    dep_create.add_argument("--wait", action="store_true")
+    dep_create.add_argument("--timeout", type=float, default=600.0)
+    dep_create.add_argument("--poll-interval", type=float, default=2.0)
+    dep_create.add_argument("--id-only", action="store_true")
+    dep_create.add_argument("--json", action="store_true", default=argparse.SUPPRESS)
+
+    dep_list = deployments.add_parser("list", help="List dedicated deployments.")
+    dep_list.add_argument("--workspace")
+    dep_list.add_argument("--status")
+    dep_list.add_argument("--model")
+    dep_list.add_argument("--include-deleted", action="store_true")
+    dep_list.add_argument("--limit", type=int)
+    dep_list.add_argument("--offset", type=int)
+    dep_list.add_argument("--json", action="store_true", default=argparse.SUPPRESS)
+
+    dep_get = deployments.add_parser("get", help="Get a dedicated deployment.")
+    dep_get.add_argument("deployment_id")
+    dep_get.add_argument("--json", action="store_true", default=argparse.SUPPRESS)
+
+    dep_update = deployments.add_parser("update", help="Update a dedicated deployment.")
+    dep_update.add_argument("deployment_id")
+    dep_update.add_argument("--name")
+    dep_update.add_argument("--revision")
+    dep_update.add_argument("--regions", action="append")
+    dep_update.add_argument(
+        "--scale-to-zero", action=argparse.BooleanOptionalAction, default=None
+    )
+    dep_update.add_argument("--min-replicas", type=int)
+    dep_update.add_argument("--max-replicas", type=int)
+    dep_update.add_argument("--buffer-containers", type=int)
+    dep_update.add_argument("--target-concurrency", type=int)
+    dep_update.add_argument("--max-concurrency", type=int)
+    dep_update.add_argument("--scaledown-window-seconds", type=int)
+    dep_update.add_argument("--overflow-policy")
+    dep_update.add_argument("--json", action="store_true", default=argparse.SUPPRESS)
+
+    for action in ("pause", "resume"):
+        dep_action = deployments.add_parser(action)
+        dep_action.add_argument("deployment_id")
+        dep_action.add_argument("--json", action="store_true", default=argparse.SUPPRESS)
+
+    dep_delete = deployments.add_parser("delete", help="Delete a dedicated deployment.")
+    dep_delete.add_argument("deployment_id", nargs="?")
+    dep_delete.add_argument("--json", action="store_true", default=argparse.SUPPRESS)
+
+    dep_wait = deployments.add_parser("wait", help="Wait for a deployment to become ready.")
+    dep_wait.add_argument("deployment_id")
+    dep_wait.add_argument("--timeout", type=float, default=600.0)
+    dep_wait.add_argument("--poll-interval", type=float, default=2.0)
+    dep_wait.add_argument("--status", action="append")
+    dep_wait.add_argument("--json", action="store_true", default=argparse.SUPPRESS)
+
+    dep_events = deployments.add_parser("events", help="List deployment lifecycle events.")
+    dep_events.add_argument("deployment_id")
+    dep_events.add_argument("--limit", type=int)
+    dep_events.add_argument("--json", action="store_true", default=argparse.SUPPRESS)
+
+    dep_stream = deployments.add_parser(
+        "stream", help="Stream JSONL decision requests over WebSocket."
+    )
+    dep_stream.add_argument("deployment_id")
+    dep_stream.add_argument("--drop-policy", choices=("fifo", "latest"), default="fifo")
+    dep_stream.add_argument("--stream-url")
+    dep_stream.add_argument("--json", action="store_true", default=argparse.SUPPRESS)
     return parser
 
 
@@ -883,6 +1141,7 @@ _HANDLERS: dict[str, Callable[[argparse.Namespace], None]] = {
     "resources": _resources,
     "fine-tunes": _fine_tunes,
     "protege": _protege,
+    "deployments": _deployments,
 }
 
 
