@@ -633,6 +633,7 @@ def _deployments(args: argparse.Namespace) -> None:
                 region=args.region,
                 regions=_parse_regions(args.regions),
                 gpu=args.gpu,
+                network_tier=args.network_tier,
                 scale_to_zero=args.scale_to_zero,
                 min_replicas=args.min_replicas,
                 max_replicas=args.max_replicas,
@@ -674,6 +675,7 @@ def _deployments(args: argparse.Namespace) -> None:
                     ("name", args.name),
                     ("revision", args.revision),
                     ("regions", _parse_regions(args.regions)),
+                    ("network_tier", args.network_tier),
                     ("scale_to_zero", args.scale_to_zero),
                     ("min_replicas", args.min_replicas),
                     ("max_replicas", args.max_replicas),
@@ -1047,6 +1049,14 @@ def _build_parser() -> argparse.ArgumentParser:
     dep_create.add_argument("--region")
     dep_create.add_argument("--regions", action="append")
     dep_create.add_argument("--gpu")
+    dep_create.add_argument(
+        "--network-tier",
+        choices=("standard", "low_latency"),
+        help=(
+            "Network placement tier (`standard` or `low_latency` for lower network latency "
+            "with longer cold starts)."
+        ),
+    )
     dep_create.add_argument("--scale-to-zero", action=argparse.BooleanOptionalAction, default=None)
     dep_create.add_argument("--min-replicas", type=int)
     dep_create.add_argument("--max-replicas", type=int)
@@ -1080,6 +1090,14 @@ def _build_parser() -> argparse.ArgumentParser:
     dep_update.add_argument("--name")
     dep_update.add_argument("--revision")
     dep_update.add_argument("--regions", action="append")
+    dep_update.add_argument(
+        "--network-tier",
+        choices=("standard", "low_latency"),
+        help=(
+            "Network placement tier (`standard` or `low_latency` for lower network latency "
+            "with longer cold starts)."
+        ),
+    )
     dep_update.add_argument("--scale-to-zero", action=argparse.BooleanOptionalAction, default=None)
     dep_update.add_argument("--min-replicas", type=int)
     dep_update.add_argument("--max-replicas", type=int)
