@@ -5,16 +5,12 @@ matching synchronous and asynchronous clients and never invokes Git or reads or
 writes repository files.
 
 Modaic provides managed training and inference primitives to adapt and calibrate
-System One models for your task. Run predictions, manage custom models and
-datasets, and start instruction optimization or fine-tuning jobs.
-
-Mo Lite is coming soon. Its aliases return HTTP `400` with code
-`model_not_supported`; use `mo-2.1` (or `mo-latest`, which resolves to `mo-2.1`) for inference.
+System One models for your task or domain. Train, deploy and run custom System one models through one API.
 
 ## Install
 
 ```bash
-pip install modaic
+uv add modaic
 ```
 
 Set an API key from <https://modaic.dev/settings/keys>:
