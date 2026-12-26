@@ -13,11 +13,11 @@ from modaic import AsyncModaic, Modaic
 @pytest.mark.parametrize(
     ("option", "env_url", "expected"),
     [
-        (None, None, "https://modaic.dev/api/v1"),
+        (None, None, "https://api.modaic.dev/v1"),
         (None, "https://env.example/v1/", "https://env.example/v1"),
         ("https://option.example/api/v1///", None, "https://option.example/api/v1"),
         ("https://option.example/v1", "https://env.example/v1", "https://option.example/v1"),
-        (None, "", "https://modaic.dev/api/v1"),
+        (None, "", "https://api.modaic.dev/v1"),
         ("", "https://env.example/v1", "https://env.example/v1"),
     ],
 )

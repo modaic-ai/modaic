@@ -77,7 +77,7 @@ def _deployment_payload(
             "scaledownWindowSeconds": 120,
         },
         "overflowPolicy": "queue",
-        "endpointUrl": "https://modaic.dev/api/v1/deployments/dp-1234567890/systemone",
+        "endpointUrl": "https://api.modaic.dev/v1/deployments/dp-1234567890/systemone",
         "directEndpointUrl": direct_endpoint_url,
         "billing": {
             "hourlyRateCents": 450,

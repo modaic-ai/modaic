@@ -80,7 +80,7 @@ def test_login_opens_browser_flow_with_selected_options(
     )
     assert calls == [
         {
-            "api_url": "https://modaic.dev/api/v1",
+            "api_url": "https://api.modaic.dev/v1",
             "profile": "work",
             "storage": "file",
             "workspace": "acme",
@@ -104,7 +104,7 @@ def test_logout_removes_selected_session_and_honors_local_only(
             "access",
             "refresh",
             2_000_000_000,
-            "https://modaic.dev/api/v1",
+            "https://api.modaic.dev/v1",
             "https://auth.example/oauth/token",
             "client",
             "user",
@@ -152,14 +152,14 @@ def test_remote_logout_failure_still_removes_session(monkeypatch: Any, tmp_path:
             "access",
             "refresh",
             2_000_000_000,
-            "https://modaic.dev/api/v1",
+            "https://api.modaic.dev/v1",
             "https://auth.example/oauth/token",
             "client",
             "user",
         ),
         storage="file",
     )
-    save_credentials(StoredCredentials("stored-key", "https://modaic.dev/api/v1"))
+    save_credentials(StoredCredentials("stored-key", "https://api.modaic.dev/v1"))
 
     def fail(**kwargs: Any) -> None:
         raise ValueError("revocation unavailable")
