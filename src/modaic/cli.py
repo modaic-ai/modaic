@@ -12,7 +12,7 @@ from uuid import uuid4
 
 from pydantic import BaseModel
 
-from ._auth import browser_login, revoke_session, session_access_token
+from ._auth import browser_login, canonical_cli_url, revoke_session, session_access_token
 from ._credentials import (
     StoredCredentials,
     delete_credentials,
@@ -104,7 +104,7 @@ def _split_model(value: str) -> tuple[str, str]:
 def _client(args: argparse.Namespace) -> Modaic:
     stored = load_credentials()
     base_url = args.api_url or os.getenv("MODAIC_API_URL") or (stored.api_url if stored else None)
-    resolved_url = resolve_base_url(base_url)
+    resolved_url = canonical_cli_url(resolve_base_url(base_url))
     api_key = os.getenv("MODAIC_API_KEY") or (stored.api_key if stored else None)
     if not api_key:
         api_key = session_access_token(
@@ -131,9 +131,9 @@ def _login(args: argparse.Namespace) -> None:
     if not token:
         raise CLIError("A Modaic token is required.")
     base_url = args.api_url or os.getenv("MODAIC_API_URL")
-    with Modaic(api_key=token, base_url=base_url) as client:
+    resolved_url = canonical_cli_url(resolve_base_url(base_url))
+    with Modaic(api_key=token, base_url=resolved_url) as client:
         user = client.identity.me()
-    resolved_url = resolve_base_url(base_url)
     save_credentials(StoredCredentials(api_key=token, api_url=resolved_url))
     identity = user.email or (user.profile.slug if user.profile else user.id)
     _success(
@@ -164,7 +164,7 @@ def _logout(args: argparse.Namespace) -> None:
 def _auth(args: argparse.Namespace) -> None:
     profile = args.profile or os.getenv("MODAIC_PROFILE", "default")
     if args.action == "login":
-        base_url = resolve_base_url(args.api_url)
+        base_url = canonical_cli_url(resolve_base_url(args.api_url))
         identity = browser_login(
             api_url=base_url,
             profile=profile,
@@ -195,7 +195,7 @@ def _auth(args: argparse.Namespace) -> None:
                 "Authenticated with MODAIC_API_KEY.",
                 compact=args.json,
                 source="environment",
-                apiUrl=resolve_base_url(args.api_url),
+                apiUrl=canonical_cli_url(resolve_base_url(args.api_url)),
             )
             return
         legacy = load_credentials()
@@ -204,18 +204,19 @@ def _auth(args: argparse.Namespace) -> None:
                 "Authenticated with a stored API key.",
                 compact=args.json,
                 source="stored-api-key",
-                apiUrl=resolve_base_url(args.api_url, legacy.api_url),
+                apiUrl=canonical_cli_url(resolve_base_url(args.api_url, legacy.api_url)),
             )
             return
         metadata = load_metadata(profile)
         if metadata is None:
             raise CLIError("Not logged in. Run `modaic login`.")
+        profile_url = canonical_cli_url(metadata.api_url)
         _success(
-            f"Stored login for {metadata.email or metadata.subject} ({metadata.api_url}).",
+            f"Stored login for {metadata.email or metadata.subject} ({profile_url}).",
             compact=args.json,
             source="login",
             account=metadata.email or metadata.subject,
-            apiUrl=metadata.api_url,
+            apiUrl=profile_url,
             profile=profile,
             expiresAt=metadata.expires_at,
             expired=metadata.expires_at <= int(time.time()),
@@ -228,7 +229,7 @@ def _auth(args: argparse.Namespace) -> None:
     remote_error: ValueError | None = None
     if metadata is not None and not args.local_only:
         try:
-            revoke_session(profile=profile, api_url=metadata.api_url)
+            revoke_session(profile=profile, api_url=canonical_cli_url(metadata.api_url))
         except ValueError as exc:
             remote_error = exc
     removed = delete_session(profile)
