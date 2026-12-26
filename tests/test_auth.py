@@ -6,6 +6,7 @@ import stat
 from typing import Any
 
 import httpx
+import pytest
 
 from modaic import _auth
 from modaic._session import StoredSession, delete_session, load_session, save_session
@@ -127,13 +128,23 @@ def test_file_session_storage_is_explicit_private_and_deletable(
     assert load_session() is None
 
 
-def test_refresh_rotates_both_tokens(monkeypatch: Any, tmp_path: Any) -> None:
+@pytest.mark.parametrize(
+    ("stored", "target"),
+    [
+        ("https://api.modaic.dev/v1", "https://api.modaic.dev/v1"),
+        ("https://modaic.dev/api/v1/", "https://api.modaic.dev/v1"),
+        ("https://stage.modaic.dev/api/v1", "https://stage.api.modaic.dev/v1/"),
+    ],
+)
+def test_refresh_rotates_both_tokens(
+    monkeypatch: Any, tmp_path: Any, stored: str, target: str
+) -> None:
     monkeypatch.setenv("MODAIC_CONFIG_DIR", str(tmp_path))
     original = StoredSession(
         access_token="expired-access",
         refresh_token="old-refresh",
         expires_at=1,
-        api_url="https://api.modaic.dev/v1",
+        api_url=stored,
         token_endpoint="https://project.supabase.co/auth/v1/oauth/token",
         client_id="cli-client",
         subject="user-1",
@@ -153,7 +164,7 @@ def test_refresh_rotates_both_tokens(monkeypatch: Any, tmp_path: Any) -> None:
         assert (
             _auth.session_access_token(
                 profile="default",
-                api_url="https://api.modaic.dev/v1",
+                api_url=target,
                 client=client,
             )
             == refreshed_access
@@ -162,10 +173,24 @@ def test_refresh_rotates_both_tokens(monkeypatch: Any, tmp_path: Any) -> None:
     assert rotated is not None
     assert rotated.refresh_token == "new-refresh"
     assert rotated.access_token == refreshed_access
+    assert rotated.api_url == stored
     assert rotated.workspace == "acme"
 
 
-def test_session_is_never_sent_to_a_different_api_origin(monkeypatch: Any, tmp_path: Any) -> None:
+@pytest.mark.parametrize(
+    "target",
+    [
+        "https://stage.api.modaic.dev/v1",
+        "https://stage.modaic.dev/api/v1",
+        "http://modaic.dev/api/v1",
+        "https://modaic.dev/api/v1/other",
+        "https://modaic.dev.example.com/api/v1",
+        "https://self-hosted.example.com/v1",
+    ],
+)
+def test_session_is_never_sent_to_a_different_api_origin(
+    monkeypatch: Any, tmp_path: Any, target: str
+) -> None:
     monkeypatch.setenv("MODAIC_CONFIG_DIR", str(tmp_path))
     save_session(
         StoredSession(
@@ -180,7 +205,7 @@ def test_session_is_never_sent_to_a_different_api_origin(monkeypatch: Any, tmp_p
         storage="file",
     )
     try:
-        _auth.session_access_token(profile="default", api_url="https://stage.api.modaic.dev/v1")
+        _auth.session_access_token(profile="default", api_url=target)
     except ValueError as exc:
         assert "belongs to" in str(exc)
     else:

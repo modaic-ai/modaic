@@ -24,6 +24,18 @@ from ._session import (
     session_lock,
 )
 
+# Match only the two retired hosted endpoints. The original URL remains
+# the key for stored credentials, including during refresh and deletion.
+_HOSTED_API_ALIASES = {
+    "https://modaic.dev/api/v1": "https://api.modaic.dev/v1",
+    "https://stage.modaic.dev/api/v1": "https://stage.api.modaic.dev/v1",
+}
+
+
+def canonical_cli_url(url: str) -> str:
+    url = url.rstrip("/")
+    return _HOSTED_API_ALIASES.get(url, url)
+
 
 @dataclass(frozen=True)
 class LoginIdentity:
@@ -239,7 +251,7 @@ def _session_access_token_locked(
     metadata = load_metadata(profile)
     if metadata is None:
         return None
-    if metadata.api_url.rstrip("/") != api_url.rstrip("/"):
+    if canonical_cli_url(metadata.api_url) != canonical_cli_url(api_url):
         raise ValueError(
             f"Stored profile {profile!r} belongs to {metadata.api_url}, not {api_url}."
         )

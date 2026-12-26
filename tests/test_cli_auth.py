@@ -104,7 +104,7 @@ def test_logout_removes_selected_session_and_honors_local_only(
             "access",
             "refresh",
             2_000_000_000,
-            "https://api.modaic.dev/v1",
+            "https://modaic.dev/api/v1",
             "https://auth.example/oauth/token",
             "client",
             "user",
@@ -112,12 +112,14 @@ def test_logout_removes_selected_session_and_honors_local_only(
         profile="work",
         storage="file",
     )
-    revoked: list[str] = []
-    monkeypatch.setattr(cli, "revoke_session", lambda **kw: revoked.append(kw["profile"]))
+    revoked: list[tuple[str, str]] = []
+    monkeypatch.setattr(
+        cli, "revoke_session", lambda **kw: revoked.append((kw["profile"], kw["api_url"]))
+    )
     args = [*command, "--profile", "work"] + (["--local-only"] if local_only else [])
     assert cli.main(args) == 0
     assert load_session("work") is None
-    assert revoked == ([] if local_only else ["work"])
+    assert revoked == ([] if local_only else [("work", "https://api.modaic.dev/v1")])
 
 
 def test_token_stdin_keeps_api_key_login(monkeypatch: Any, tmp_path: Any) -> None:
@@ -170,3 +172,26 @@ def test_remote_logout_failure_still_removes_session(monkeypatch: Any, tmp_path:
     assert error.value.code == 3
     assert load_session() is None
     assert load_credentials() is not None
+
+
+def test_existing_profile_uses_new_default_without_login(monkeypatch: Any, tmp_path: Any) -> None:
+    monkeypatch.setenv("MODAIC_CONFIG_DIR", str(tmp_path))
+    monkeypatch.setenv("MODAIC_PROFILE", "work")
+    monkeypatch.delenv("MODAIC_API_KEY", raising=False)
+    monkeypatch.delenv("MODAIC_API_URL", raising=False)
+    save_session(
+        StoredSession(
+            "access",
+            "refresh",
+            2_000_000_000,
+            "https://modaic.dev/api/v1",
+            "https://auth.example/oauth/token",
+            "client",
+            "user",
+        ),
+        profile="work",
+        storage="file",
+    )
+    monkeypatch.setattr(cli, "Modaic", lambda **kw: kw)
+    args = cli._build_parser().parse_args(["login"])
+    assert cli._client(args) == {"api_key": "access", "base_url": "https://api.modaic.dev/v1"}
