@@ -12,7 +12,7 @@ from pydantic import BaseModel, ValidationError
 from .errors import ModaicAPIError, ModaicConnectionError, ModaicTimeoutError
 from .types import DecisionResponse
 
-DEFAULT_BASE_URL = "https://modaic.dev/api/v1"
+DEFAULT_BASE_URL = "https://api.modaic.dev/v1"
 _REPLAY_DELAYS = (0.1, 0.2, 0.4, 0.8, 1.6)
 
 

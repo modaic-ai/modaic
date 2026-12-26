@@ -92,7 +92,7 @@ def test_browser_login_polls_then_exchanges_pkce_without_relay_tokens(
     monkeypatch.setattr(_auth, "save_session", lambda session, **_: stored.append(session))
     with httpx.Client(transport=httpx.MockTransport(handler)) as client:
         identity = _auth.browser_login(
-            api_url="https://modaic.dev/api/v1", workspace="acme", client=client
+            api_url="https://api.modaic.dev/v1", workspace="acme", client=client
         )
 
     assert identity.email == "user@example.com"
@@ -111,7 +111,7 @@ def test_file_session_storage_is_explicit_private_and_deletable(
         access_token="access-secret",
         refresh_token="refresh-secret",
         expires_at=2_000_000_000,
-        api_url="https://modaic.dev/api/v1",
+        api_url="https://api.modaic.dev/v1",
         token_endpoint="https://project.supabase.co/auth/v1/oauth/token",
         client_id="cli-client",
         subject="user-1",
@@ -133,7 +133,7 @@ def test_refresh_rotates_both_tokens(monkeypatch: Any, tmp_path: Any) -> None:
         access_token="expired-access",
         refresh_token="old-refresh",
         expires_at=1,
-        api_url="https://modaic.dev/api/v1",
+        api_url="https://api.modaic.dev/v1",
         token_endpoint="https://project.supabase.co/auth/v1/oauth/token",
         client_id="cli-client",
         subject="user-1",
@@ -153,7 +153,7 @@ def test_refresh_rotates_both_tokens(monkeypatch: Any, tmp_path: Any) -> None:
         assert (
             _auth.session_access_token(
                 profile="default",
-                api_url="https://modaic.dev/api/v1",
+                api_url="https://api.modaic.dev/v1",
                 client=client,
             )
             == refreshed_access
@@ -172,7 +172,7 @@ def test_session_is_never_sent_to_a_different_api_origin(monkeypatch: Any, tmp_p
             access_token="access",
             refresh_token="refresh",
             expires_at=2_000_000_000,
-            api_url="https://modaic.dev/api/v1",
+            api_url="https://api.modaic.dev/v1",
             token_endpoint="https://project.supabase.co/auth/v1/oauth/token",
             client_id="cli-client",
             subject="user-1",
@@ -180,7 +180,7 @@ def test_session_is_never_sent_to_a_different_api_origin(monkeypatch: Any, tmp_p
         storage="file",
     )
     try:
-        _auth.session_access_token(profile="default", api_url="https://stage.modaic.dev/api/v1")
+        _auth.session_access_token(profile="default", api_url="https://stage.api.modaic.dev/v1")
     except ValueError as exc:
         assert "belongs to" in str(exc)
     else:
@@ -194,7 +194,7 @@ def test_logout_revokes_only_the_current_cli_session(monkeypatch: Any, tmp_path:
             access_token="current-access",
             refresh_token="current-refresh",
             expires_at=2_000_000_000,
-            api_url="https://modaic.dev/api/v1",
+            api_url="https://api.modaic.dev/v1",
             token_endpoint="https://project.supabase.co/auth/v1/oauth/token",
             client_id="cli-client",
             subject="user-1",
@@ -204,9 +204,9 @@ def test_logout_revokes_only_the_current_cli_session(monkeypatch: Any, tmp_path:
 
     def handler(request: httpx.Request) -> httpx.Response:
         assert request.method == "DELETE"
-        assert request.url.path == "/api/v1/auth/cli/session"
+        assert request.url.path == "/v1/auth/cli/session"
         assert request.headers["authorization"] == "Bearer current-access"
         return httpx.Response(204)
 
     with httpx.Client(transport=httpx.MockTransport(handler)) as client:
-        _auth.revoke_session(profile="default", api_url="https://modaic.dev/api/v1", client=client)
+        _auth.revoke_session(profile="default", api_url="https://api.modaic.dev/v1", client=client)

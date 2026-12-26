@@ -72,7 +72,7 @@ with Modaic() as modaic:
 print(result.answers["priority"])
 ```
 
-The API URL defaults to `https://modaic.dev/api/v1`.
+The API URL defaults to `https://api.modaic.dev/v1`.
 
 ## Question objects and typed responses
 

@@ -12,7 +12,7 @@ from modaic import AsyncModaic, Modaic
 
 def transport_request(request: httpx.Request) -> httpx.Response:
     assert request.method == "POST"
-    assert request.url.path == "/api/v1/instruction-optimizations"
+    assert request.url.path == "/v1/instruction-optimizations"
     assert request.headers["idempotency-key"] == "dataset-optimization-1"
     assert json.loads(request.content) == {
         "model": "mo-latest",
