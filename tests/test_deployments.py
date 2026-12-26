@@ -184,6 +184,7 @@ def test_sync_deployments_crud_and_lifecycle() -> None:
                 json={
                     "models": [{"id": "mo-fast-1.2", "gpus": ["H100"]}],
                     "regions": [{"id": "us-east"}],
+                    "networkTiers": ["standard", "low_latency"],
                     "maxReplicasPerWorkspace": 16,
                 },
             )
@@ -245,6 +246,7 @@ def test_sync_deployments_crud_and_lifecycle() -> None:
         ),
     ) as client:
         options = client.deployments.options()
+        assert options.network_tiers == ["standard", "low_latency"]
         assert options.max_replicas_per_workspace == 16
         assert options.models[0]["id"] == "mo-fast-1.2"
 
@@ -451,7 +453,9 @@ async def test_async_deployments_crud_and_lifecycle() -> None:
             transport=httpx.MockTransport(handler),
         ),
     ) as client:
-        assert (await client.deployments.options()).max_replicas_per_workspace == 8
+        options = await client.deployments.options()
+        assert options.max_replicas_per_workspace == 8
+        assert options.network_tiers == []
         created = await client.deployments.create(
             workspace="acme",
             model="mo-fast-1.2",

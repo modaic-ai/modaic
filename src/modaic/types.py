@@ -1482,6 +1482,7 @@ class DeploymentEventList(APIModel):
 class DeploymentOptions(APIModel):
     models: list[Any]
     regions: list[Any]
+    network_tiers: list[DeploymentNetworkTier] = Field(default_factory=list, alias="networkTiers")
     max_replicas_per_workspace: int = Field(alias="maxReplicasPerWorkspace")
 
 
