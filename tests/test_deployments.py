@@ -45,8 +45,9 @@ def _deployment_payload(
     name: str = "prod-triage",
     min_replicas: int = 1,
     max_replicas: int = 4,
+    network_tier: str | None = "standard",
 ) -> dict[str, Any]:
-    return {
+    payload: dict[str, Any] = {
         "id": DEPLOYMENT_ID,
         "modelId": "mo-fast-1.2",
         "workspace": {"id": "ws-1", "kind": "org", "slug": "acme"},
@@ -92,6 +93,9 @@ def _deployment_payload(
         "createdAt": "2026-04-01T00:00:00Z",
         "updatedAt": "2026-04-01T00:01:00Z",
     }
+    if network_tier is not None:
+        payload["networkTier"] = network_tier
+    return payload
 
 
 def _decision_response_payload(choice: str = "yes") -> dict[str, Any]:
@@ -180,13 +184,20 @@ def test_sync_deployments_crud_and_lifecycle() -> None:
                 json={
                     "models": [{"id": "mo-fast-1.2", "gpus": ["H100"]}],
                     "regions": [{"id": "us-east"}],
+                    "networkTiers": ["standard", "low_latency"],
                     "maxReplicasPerWorkspace": 16,
                 },
             )
         if request.method == "POST" and path == "/api/v1/deployments":
+            body = json.loads(request.content)
             return httpx.Response(
                 202,
-                json={"deployment": _deployment_payload(status="provisioning")},
+                json={
+                    "deployment": _deployment_payload(
+                        status="provisioning",
+                        network_tier=body.get("networkTier", "standard"),
+                    )
+                },
             )
         if request.method == "GET" and path == f"/api/v1/deployments/{DEPLOYMENT_ID}":
             poll_count += 1
@@ -195,8 +206,15 @@ def test_sync_deployments_crud_and_lifecycle() -> None:
         if request.method == "GET" and path == "/api/v1/deployments":
             return httpx.Response(200, json={"deployments": [_deployment_payload()]})
         if request.method == "PATCH" and path == f"/api/v1/deployments/{DEPLOYMENT_ID}":
+            body = json.loads(request.content)
             return httpx.Response(
-                200, json=_deployment_payload(name="renamed", min_replicas=2, max_replicas=8)
+                200,
+                json=_deployment_payload(
+                    name="renamed",
+                    min_replicas=2,
+                    max_replicas=8,
+                    network_tier=body.get("networkTier", "standard"),
+                ),
             )
         if request.method == "POST" and path == f"/api/v1/deployments/{DEPLOYMENT_ID}/pause":
             return httpx.Response(200, json=_deployment_payload(status="paused"))
@@ -228,6 +246,7 @@ def test_sync_deployments_crud_and_lifecycle() -> None:
         ),
     ) as client:
         options = client.deployments.options()
+        assert options.network_tiers == ["standard", "low_latency"]
         assert options.max_replicas_per_workspace == 16
         assert options.models[0]["id"] == "mo-fast-1.2"
 
@@ -237,6 +256,7 @@ def test_sync_deployments_crud_and_lifecycle() -> None:
             name="prod-triage",
             region="us-east",
             gpu="H100",
+            network_tier="low_latency",
             scale_to_zero=False,
             min_replicas=1,
             max_replicas=4,
@@ -249,6 +269,7 @@ def test_sync_deployments_crud_and_lifecycle() -> None:
         )
         assert created.id == DEPLOYMENT_ID
         assert created.status == "provisioning"
+        assert created.network_tier == "low_latency"
         assert created.direct_endpoint_url == "https://dp-demo.api.modaic.dev/v1/systemone"
 
         ready = client.deployments.create(
@@ -282,11 +303,13 @@ def test_sync_deployments_crud_and_lifecycle() -> None:
             DEPLOYMENT_ID,
             name="renamed",
             regions=["us-east", "us-west"],
+            network_tier="standard",
             scale_to_zero=True,
             min_replicas=2,
             max_replicas=8,
         )
         assert updated.name == "renamed"
+        assert updated.network_tier == "standard"
         assert updated.scaling is not None
         assert updated.scaling.max_replicas == 8
 
@@ -312,6 +335,7 @@ def test_sync_deployments_crud_and_lifecycle() -> None:
         "name": "prod-triage",
         "region": "us-east",
         "gpu": "H100",
+        "networkTier": "low_latency",
         "scaleToZero": False,
         "minReplicas": 1,
         "maxReplicas": 4,
@@ -338,10 +362,17 @@ def test_sync_deployments_crud_and_lifecycle() -> None:
     assert json.loads(patch_req.content) == {
         "name": "renamed",
         "regions": ["us-east", "us-west"],
+        "networkTier": "standard",
         "scaleToZero": True,
         "minReplicas": 2,
         "maxReplicas": 8,
     }
+
+    # Verify default network_tier when omitted from server payload and wire omission when None
+    default_dep = Deployment.model_validate(_deployment_payload(network_tier=None))
+    assert default_dep.network_tier == "standard"
+    create_wait_req = requests[2]
+    assert "networkTier" not in json.loads(create_wait_req.content)
 
 
 def test_sync_wait_timeout_and_terminal_failure() -> None:
@@ -380,9 +411,11 @@ def test_sync_wait_timeout_and_terminal_failure() -> None:
 @pytest.mark.asyncio
 async def test_async_deployments_crud_and_lifecycle() -> None:
     poll_count = 0
+    requests: list[httpx.Request] = []
 
     def handler(request: httpx.Request) -> httpx.Response:
         nonlocal poll_count
+        requests.append(request)
         path = request.url.path
         if request.method == "GET" and path == "/api/v1/deployments/options":
             return httpx.Response(
@@ -420,10 +453,13 @@ async def test_async_deployments_crud_and_lifecycle() -> None:
             transport=httpx.MockTransport(handler),
         ),
     ) as client:
-        assert (await client.deployments.options()).max_replicas_per_workspace == 8
+        options = await client.deployments.options()
+        assert options.max_replicas_per_workspace == 8
+        assert options.network_tiers == []
         created = await client.deployments.create(
             workspace="acme",
             model="mo-fast-1.2",
+            network_tier="low_latency",
             wait=True,
             wait_timeout=5.0,
             poll_interval=0.01,
@@ -433,12 +469,21 @@ async def test_async_deployments_crud_and_lifecycle() -> None:
         assert len((await client.deployments.list(workspace="acme")).deployments) == 1
         assert (await client.deployments.get(DEPLOYMENT_ID)).id == DEPLOYMENT_ID
         assert (
-            await client.deployments.update(DEPLOYMENT_ID, name="async-updated")
+            await client.deployments.update(
+                DEPLOYMENT_ID, name="async-updated", network_tier="standard"
+            )
         ).name == "async-updated"
         assert (await client.deployments.pause(DEPLOYMENT_ID)).status == "paused"
         assert (await client.deployments.resume(DEPLOYMENT_ID)).status == "ready"
         assert len((await client.deployments.events(DEPLOYMENT_ID, limit=10)).events) == 1
         assert (await client.deployments.delete(DEPLOYMENT_ID)).status == "deleted"
+
+    post_req = next(
+        r for r in requests if r.method == "POST" and r.url.path == "/api/v1/deployments"
+    )
+    assert json.loads(post_req.content)["networkTier"] == "low_latency"
+    patch_req = next(r for r in requests if r.method == "PATCH")
+    assert json.loads(patch_req.content) == {"name": "async-updated", "networkTier": "standard"}
 
 
 # -- Real local WebSocket server helpers -------------------------------------
@@ -784,12 +829,13 @@ def test_cli_deployments_create_id_only_list_get_delete(monkeypatch: Any, capsys
     client = MagicMock()
     client.__enter__.return_value = client
     client.deployments.create.return_value = deployment
+    client.deployments.update.return_value = deployment
     client.deployments.list.return_value = deployment_list
     client.deployments.get.return_value = deployment
     client.deployments.delete.return_value = deployment
     monkeypatch.setattr(cli, "_client", lambda args: client)
 
-    # create --id-only --wait
+    # create --id-only --wait --network-tier
     assert (
         cli.main(
             [
@@ -799,6 +845,8 @@ def test_cli_deployments_create_id_only_list_get_delete(monkeypatch: Any, capsys
                 "acme",
                 "--model",
                 "mo-fast-1.2",
+                "--network-tier",
+                "low_latency",
                 "--wait",
                 "--id-only",
             ]
@@ -809,7 +857,40 @@ def test_cli_deployments_create_id_only_list_get_delete(monkeypatch: Any, capsys
     create_kwargs = client.deployments.create.call_args.kwargs
     assert create_kwargs["workspace"] == "acme"
     assert create_kwargs["model"] == "mo-fast-1.2"
+    assert create_kwargs["network_tier"] == "low_latency"
     assert create_kwargs["wait"] is True
+
+    # update --network-tier
+    assert (
+        cli.main(
+            [
+                "deployments",
+                "update",
+                DEPLOYMENT_ID,
+                "--network-tier",
+                "standard",
+                "--json",
+            ]
+        )
+        == 0
+    )
+    assert json.loads(capsys.readouterr().out)["id"] == DEPLOYMENT_ID
+    client.deployments.update.assert_called_once_with(DEPLOYMENT_ID, network_tier="standard")
+
+    # invalid --network-tier rejected by argparse
+    with pytest.raises(SystemExit):
+        cli.main(
+            [
+                "deployments",
+                "create",
+                "--workspace",
+                "acme",
+                "--model",
+                "mo-fast-1.2",
+                "--network-tier",
+                "ultra",
+            ]
+        )
 
     # list --json
     assert (

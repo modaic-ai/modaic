@@ -1403,6 +1403,7 @@ class FineTuneLogs(APIModel):
 
 
 DeploymentStatus = Literal["provisioning", "ready", "paused", "deleting", "deleted", "failed"]
+DeploymentNetworkTier = Literal["standard", "low_latency"]
 
 
 class DeploymentWorkspace(APIModel):
@@ -1448,6 +1449,7 @@ class Deployment(APIModel):
     region: str | None = None
     regions: list[str] = Field(default_factory=list)
     gpu: str | None = None
+    network_tier: str = Field(default="standard", alias="networkTier")
     scale_to_zero: bool = Field(default=False, alias="scaleToZero")
     scaling: DeploymentScaling | None = None
     overflow_policy: str | None = Field(default=None, alias="overflowPolicy")
@@ -1480,6 +1482,7 @@ class DeploymentEventList(APIModel):
 class DeploymentOptions(APIModel):
     models: list[Any]
     regions: list[Any]
+    network_tiers: list[DeploymentNetworkTier] = Field(default_factory=list, alias="networkTiers")
     max_replicas_per_workspace: int = Field(alias="maxReplicasPerWorkspace")
 
 
